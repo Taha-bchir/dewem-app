@@ -1,44 +1,57 @@
-# Dewem Backend API
+# Dewem API
 
-This folder is the handoff point for the backend team. It intentionally
-contains no application code, package manifest, framework, or runtime setup.
-The backend team can choose and document those details before initializing
-the service. HonoJS is under consideration, but has not been selected or
-installed.
+Dewem's HTTP backend, built with [Hono](https://hono.dev) on Node.js. It connects to Postgres on Supabase through the shared `@dewem/database` package.
 
-## Planned responsibility
+## Setup
 
-The separate API service will own Dewem's HTTP business endpoints, request
-validation, authentication and authorization checks, and trusted data
-operations. The web frontend in `apps/web` should call those endpoints for
-future product features instead of implementing business APIs as Next.js
-Route Handlers or accessing privileged data directly.
+**Requirements:** Node.js 22.12 or later, and pnpm 10.
 
-The existing Next.js health routes are still web-application checks. They are
-not the new backend and remain in place until the backend team decides whether
-it wants equivalent API-service health endpoints.
+1. Install dependencies from the repository root:
 
-## Frontend connection
+   ```sh
+   pnpm install
+   ```
 
-The web app reads the backend's public base URL from
-`NEXT_PUBLIC_API_BASE_URL`. Local development defaults to
-`http://localhost:3001`; configure a different URL in `apps/web/.env.local`
-or in the hosting platform's environment settings as needed.
+2. Create `apps/api/.env` from the example file:
 
-Frontend code should build API request URLs with
-`getApiUrl()` from `apps/web/src/lib/api-client.ts`. This keeps the API origin
-in one environment setting rather than scattering hostnames through UI code.
-The URL is public configuration, not a credential.
+   ```sh
+   cp apps/api/.env.example apps/api/.env
+   ```
 
-When the backend is started, configure its CORS policy to allow the exact
-frontend origins used in development and deployment. Do not enable broad
-origins with credentials. Coordinate endpoint paths, error responses, auth
-behavior, and OpenAPI documentation between the API and frontend teams.
+   Then fill in the values:
 
-## Workspace status
+   | Variable              | Where to find it                                                                                                                          |
+   | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+   | `PORT`                | Port the server listens on. Defaults to `8787`.                                                                                           |
+   | `SUPABASE_URL`        | Supabase dashboard → Project Settings → API.                                                                                              |
+   | `SUPABASE_SECRET_KEY` | Project Settings → API Keys → secret key. Server-side only: never expose it to the browser.                                               |
+   | `DATABASE_URL`        | Dashboard → **Connect** → **Transaction pooler** (port 6543). Replace `[YOUR-PASSWORD]` with the database password, without the brackets. |
 
-This directory is intentionally not a pnpm workspace package yet. Once the
-backend team chooses a framework and runtime, it can add its own `package.json`,
-TypeScript/lint configuration, scripts, tests, and workspace entry. Update the
-root Turbo tasks and developer guides at that time; do not assume the API is
-currently runnable.
+3. Start the dev server, which restarts when you change a file:
+
+   ```sh
+   pnpm dev:api
+   ```
+
+   The API runs at `http://localhost:8787`.
+
+### Scripts
+
+Run these from `apps/api`. From the repository root, `pnpm build`, `pnpm typecheck` and `pnpm lint` run them for every package.
+
+| Command          | What it does                                       |
+| ---------------- | -------------------------------------------------- |
+| `pnpm dev`       | Runs `src/index.ts` with `tsx` in watch mode.      |
+| `pnpm build`     | Bundles the server into `dist/index.js` with tsup. |
+| `pnpm start`     | Runs the built server.                             |
+| `pnpm typecheck` | Type-checks with `tsc`.                            |
+| `pnpm lint`      | Lints with ESLint.                                 |
+
+## Endpoints
+
+| Method | Path         | Description                                                                                                          |
+| ------ | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/health`    | Checks that the server is running. Returns `status`, `uptime` and `timestamp`.                                       |
+| `GET`  | `/health/db` | Runs `select 1` on Postgres. Returns 200 with `latencyMs` if it works, or 503 with an `error` message if it doesn't. |
+
+You can send example requests from [test/health.http](test/health.http) with the REST Client extension in VS Code, or with a JetBrains IDE's built-in HTTP client.
