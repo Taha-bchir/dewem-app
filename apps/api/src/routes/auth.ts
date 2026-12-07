@@ -19,7 +19,7 @@ import type {
   Logger,
   SignOutScope,
 } from '../auth/gateway';
-import type { ProfileReader } from '../auth/profile-reader';
+import type { ProfileReader } from '../auth/profile-store';
 import {
   clearSessionCookies,
   readRefreshTokenCookie,

@@ -29,6 +29,15 @@ Content-Type: application/json
 ### Who is signed in?
 GET {{api}}/v1/auth/session
 
+### My profile and roles
+GET {{api}}/v1/me/profile
+
+### Change my display name (null clears it)
+PATCH {{api}}/v1/me/profile
+Content-Type: application/json
+
+{ "displayName": "Alex B" }
+
 ### Refresh the session
 POST {{api}}/v1/auth/refresh
 

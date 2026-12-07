@@ -68,3 +68,28 @@ describe('/v1/auth on the real app', () => {
     expect(response.status).toBe(503);
   });
 });
+
+describe('/v1/me/profile on the real app', () => {
+  it('requires a signed-in user', async () => {
+    const response = await app.request('/v1/me/profile');
+
+    expect(response.status).toBe(401);
+    expect((await errorOf(response)).code).toBe('UNAUTHENTICATED');
+  });
+
+  it('lets the web app send PATCH requests', async () => {
+    const response = await app.request('/v1/me/profile', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://localhost:3000',
+        'Access-Control-Request-Method': 'PATCH',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Access-Control-Allow-Methods')).toContain(
+      'PATCH',
+    );
+  });
+});

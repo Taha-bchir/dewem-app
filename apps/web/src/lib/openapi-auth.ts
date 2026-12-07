@@ -235,6 +235,53 @@ const tokenHash: OpenAPIV3.SchemaObject = {
 };
 
 export const authSchemas: Record<string, OpenAPIV3.SchemaObject> = {
+  Profile: {
+    type: 'object',
+    description:
+      'A user’s profile, as stored in `public.profiles`, with their roles.',
+    required: [
+      'id',
+      'displayName',
+      'status',
+      'roles',
+      'createdAt',
+      'updatedAt',
+    ],
+    properties: {
+      id: { type: 'string', format: 'uuid', description: 'The user id.' },
+      displayName: { type: 'string', nullable: true, maxLength: 50 },
+      status: {
+        type: 'string',
+        enum: ['active', 'suspended'],
+        description:
+          'Suspended accounts cannot sign in or use protected endpoints.',
+      },
+      roles: {
+        type: 'array',
+        description:
+          '`member` (every account, a regular user), `coach`, `admin`. Sorted, no duplicates. Only trusted server-side code grants or revokes roles.',
+        items: { type: 'string', enum: ['member', 'coach', 'admin'] },
+        example: ['member'],
+      },
+      createdAt: { type: 'string', format: 'date-time' },
+      updatedAt: { type: 'string', format: 'date-time' },
+    },
+  },
+  UpdateProfileRequest: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['displayName'],
+    properties: {
+      displayName: {
+        type: 'string',
+        nullable: true,
+        minLength: 1,
+        maxLength: 50,
+        description: 'Trimmed. `null` clears it.',
+        example: 'Alex',
+      },
+    },
+  },
   RegisterRequest: {
     type: 'object',
     additionalProperties: false,
@@ -300,29 +347,10 @@ export const authSchemas: Record<string, OpenAPIV3.SchemaObject> = {
         },
       },
       profile: {
-        type: 'object',
         nullable: true,
         description:
           'The user’s profile and roles; `null` if it does not exist yet.',
-        required: [
-          'id',
-          'displayName',
-          'status',
-          'roles',
-          'createdAt',
-          'updatedAt',
-        ],
-        properties: {
-          id: { type: 'string', format: 'uuid' },
-          displayName: { type: 'string', nullable: true },
-          status: { type: 'string', enum: ['active', 'suspended'] },
-          roles: {
-            type: 'array',
-            items: { type: 'string', enum: ['member', 'coach', 'admin'] },
-          },
-          createdAt: { type: 'string', format: 'date-time' },
-          updatedAt: { type: 'string', format: 'date-time' },
-        },
+        allOf: [ref('Profile')],
       },
       session: {
         type: 'object',
@@ -359,6 +387,9 @@ export const authResponses: Record<string, OpenAPIV3.ResponseObject> = {
   Forbidden: error(
     '`FORBIDDEN`: the account is suspended, or sign-ups are closed.',
   ),
+  AccountForbidden: error(
+    '`FORBIDDEN`: the account is suspended or not set up, or (on endpoints that need a role) the user lacks the role. The message never lists roles.',
+  ),
   InvalidCredentials: error(
     '`INVALID_CREDENTIALS`: the email or the password is wrong (never says which).',
   ),
@@ -374,6 +405,59 @@ export const authResponses: Record<string, OpenAPIV3.ResponseObject> = {
   UnauthenticatedOrSessionExpired: error(
     '`UNAUTHENTICATED`: no access token. `SESSION_EXPIRED`: refresh the session, then retry.',
   ),
+};
+
+export const profileTag: OpenAPIV3.TagObject = {
+  name: 'Profile',
+  description: [
+    'The signed-in user’s own profile. There is no user id in these paths: each user can only',
+    'read and change their own profile, which the database also enforces with row-level security.',
+    '',
+    '**Roles.** Every account gets `member` when it is created. `coach` and `admin` are granted only',
+    'by trusted server-side code; users can never change their own roles or status. Endpoints that',
+    'need a role check it on the server against the database and answer `FORBIDDEN` otherwise.',
+  ].join('\n'),
+};
+
+const signedIn: OpenAPIV3.SecurityRequirementObject[] = [
+  { cookieAuth: [] },
+  { bearerAuth: [] },
+];
+
+export const profilePaths: OpenAPIV3.PathsObject = {
+  '/v1/me/profile': {
+    get: {
+      operationId: 'getMyProfile',
+      summary: 'Get my profile',
+      description: 'The signed-in user’s profile and roles.',
+      tags: ['Profile'],
+      security: signedIn,
+      responses: {
+        '200': jsonResponse('The profile.', 'Profile'),
+        '401': errorRef('UnauthenticatedOrSessionExpired'),
+        '403': errorRef('AccountForbidden'),
+        '503': errorRef('ServiceUnavailable'),
+      },
+    },
+    patch: {
+      operationId: 'updateMyProfile',
+      summary: 'Update my profile',
+      description:
+        'Changes the display name. Any other field, such as `status` or `roles`, is refused with `VALIDATION_FAILED`.',
+      tags: ['Profile'],
+      security: signedIn,
+      requestBody: jsonBody('UpdateProfileRequest'),
+      responses: {
+        '200': jsonResponse('The updated profile.', 'Profile'),
+        '400': errorRef('BadRequest'),
+        '401': errorRef('UnauthenticatedOrSessionExpired'),
+        '403': errorRef('AccountForbidden'),
+        '404': errorRef('NotFound'),
+        '422': errorRef('ValidationFailed'),
+        '503': errorRef('ServiceUnavailable'),
+      },
+    },
+  },
 };
 
 export const authSecuritySchemes: Record<

@@ -4,12 +4,14 @@ import { requestId } from 'hono/request-id';
 import { checkDatabaseHealth } from '@dewem/database/postgres';
 import { createAccessTokenVerifier } from './auth/access-token';
 import { createSupabaseAuthGateway } from './auth/gateway';
-import { createSupabaseProfileReader } from './auth/profile-reader';
+import { createSupabaseProfileStore } from './auth/profile-store';
 import { DEFAULT_WEB_APP_URL, env } from './config/env';
 import { getDb } from './lib/db';
 import { logger } from './lib/logger';
+import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAuthRoutes } from './routes/auth';
+import { createProfileRoutes } from './routes/profile';
 
 export const app = new Hono();
 
@@ -35,17 +37,33 @@ const supabase = {
   url: env.SUPABASE_URL,
   publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
 };
+const verifyAccessToken = createAccessTokenVerifier({ url: supabase.url });
+const profiles = createSupabaseProfileStore(supabase);
+
+/**
+ * Guard for protected endpoints: `authorize()` for any active signed-in user,
+ * `authorize('admin')` (or other roles) to require a role. Pass it to new route modules.
+ */
+export const authorize = createAuthorize({
+  verifyAccessToken,
+  readProfile: profiles.read,
+  logger,
+});
 
 app.route(
   '/v1/auth',
   createAuthRoutes({
     gateway: createSupabaseAuthGateway({ ...supabase, logger }),
-    verifyAccessToken: createAccessTokenVerifier({ url: supabase.url }),
-    readProfile: createSupabaseProfileReader(supabase),
+    verifyAccessToken,
+    readProfile: profiles.read,
     webAppUrl,
     cookies: { secure: env.APP_ENV === 'production' },
     logger,
   }),
+);
+app.route(
+  '/v1/me/profile',
+  createProfileRoutes({ authorize, updateProfile: profiles.update, logger }),
 );
 
 app.get('/health', (c) =>

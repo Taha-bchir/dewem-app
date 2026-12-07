@@ -7,6 +7,8 @@ import {
   authSchemas,
   authSecuritySchemes,
   authTag,
+  profilePaths,
+  profileTag,
 } from './openapi-auth';
 
 const errorCodeTable = ERROR_CODES.map(
@@ -45,9 +47,14 @@ export const openApiDocument: OpenAPIV3.Document = {
   servers: [
     { url: getApiBaseUrl(), description: 'Configured Dewem backend API' },
   ],
-  tags: [{ name: 'System', description: 'Service status endpoints' }, authTag],
+  tags: [
+    { name: 'System', description: 'Service status endpoints' },
+    authTag,
+    profileTag,
+  ],
   paths: {
     ...authPaths,
+    ...profilePaths,
     '/api/health': {
       get: {
         servers: [{ url: '/', description: 'Dewem web application' }],
