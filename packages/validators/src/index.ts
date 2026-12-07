@@ -3,3 +3,4 @@ import { z } from 'zod';
 export const emailSchema = z.email();
 
 export * from './users';
+export * from './auth';

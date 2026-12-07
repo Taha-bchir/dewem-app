@@ -20,12 +20,14 @@ Dewem's HTTP backend, built with [Hono](https://hono.dev) on Node.js. It connect
 
    Then fill in the values:
 
-   | Variable              | Where to find it                                                                                                                          |
-   | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-   | `PORT`                | Port the server listens on. Defaults to `8787`.                                                                                           |
-   | `SUPABASE_URL`        | Supabase dashboard → Project Settings → API.                                                                                              |
-   | `SUPABASE_SECRET_KEY` | Project Settings → API Keys → secret key. Server-side only: never expose it to the browser.                                               |
-   | `DATABASE_URL`        | Dashboard → **Connect** → **Transaction pooler** (port 6543). Replace `[YOUR-PASSWORD]` with the database password, without the brackets. |
+   | Variable                   | Where to find it                                                                                                                          |
+   | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+   | `PORT`                     | Port the server listens on. Defaults to `8787`.                                                                                           |
+   | `SUPABASE_URL`             | Supabase dashboard → Project Settings → API.                                                                                              |
+   | `SUPABASE_SECRET_KEY`      | Project Settings → API Keys → secret key. Server-side only: never expose it to the browser.                                               |
+   | `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → publishable key (`sb_publishable_...`). Used to call Supabase Auth for sign-up, sign-in and recovery.       |
+   | `WEB_APP_URL`              | Where the web app runs. Defaults to `http://localhost:3000`. The only origin CORS allows, and the base of the links in auth emails.       |
+   | `DATABASE_URL`             | Dashboard → **Connect** → **Transaction pooler** (port 6543). Replace `[YOUR-PASSWORD]` with the database password, without the brackets. |
 
 3. Start the dev server, which restarts when you change a file:
 
@@ -52,22 +54,58 @@ Run these from `apps/api`. From the repository root, `pnpm build`, `pnpm test`, 
 
 `APP_ENV` in `apps/api/.env` selects the environment. The API validates its configuration at startup in [src/config/env.ts](src/config/env.ts) and refuses to start if it's invalid.
 
-| `APP_ENV`     | Used for                                                                 | Credentials                                                           |
-| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `development` | Local work against the shared development Supabase project. The default. | Optional                                                              |
-| `test`        | Automated tests and CI. Set automatically by Vitest and CI.              | Not used                                                              |
-| `production`  | The deployed API, with its own Supabase project.                         | `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are required |
+| `APP_ENV`     | Used for                                                                 | Credentials                                                                                                      |
+| ------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `development` | Local work against the shared development Supabase project. The default. | Optional                                                                                                         |
+| `test`        | Automated tests and CI. Set automatically by Vitest and CI.              | Not used                                                                                                         |
+| `production`  | The deployed API, with its own Supabase project.                         | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY` and `WEB_APP_URL` are required |
 
 The active environment appears in the startup log and in the `environment` field of `GET /health`. The `pnpm db:*` commands print the environment and database host before they run.
 
 ## Endpoints
 
-| Method | Path         | Description                                                                                                                                                   |
-| ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/health`    | Checks that the server is running. Returns `status`, `environment`, `uptime` and `timestamp`.                                                                 |
-| `GET`  | `/health/db` | Runs `select 1` on Postgres. Returns 200 with `latencyMs` if it works, or 503 with `status: "unavailable"` if it doesn't. The reason is logged, not returned. |
+| Method | Path                           | Description                                                                                                                                                   |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/health`                      | Checks that the server is running. Returns `status`, `environment`, `uptime` and `timestamp`.                                                                 |
+| `GET`  | `/health/db`                   | Runs `select 1` on Postgres. Returns 200 with `latencyMs` if it works, or 503 with `status: "unavailable"` if it doesn't. The reason is logged, not returned. |
+| `POST` | `/v1/auth/register`            | Creates an unverified account and emails a verification link. Under-13s are refused. `202` whether or not the email is already registered.                    |
+| `POST` | `/v1/auth/verify-email`        | `{ tokenHash }` from the verification link. Verifies the email and starts a session.                                                                          |
+| `POST` | `/v1/auth/verify-email/resend` | `{ email }`. Sends a new verification link. Always `202`.                                                                                                     |
+| `POST` | `/v1/auth/sign-in`             | `{ email, password }`. Starts a session.                                                                                                                      |
+| `POST` | `/v1/auth/refresh`             | Uses the refresh cookie to start a new session.                                                                                                               |
+| `POST` | `/v1/auth/sign-out`            | Ends the session and clears the cookies. `?everywhere=true` ends every session of the user. Always `204`.                                                     |
+| `POST` | `/v1/auth/password/forgot`     | `{ email }`. Emails a password reset link. Always `202`.                                                                                                      |
+| `POST` | `/v1/auth/password/reset`      | `{ tokenHash, password }` from the reset link. Sets the password, ends the user's other sessions and starts a new one.                                        |
+| `GET`  | `/v1/auth/session`             | The signed-in user, their profile and roles, and when the session expires.                                                                                    |
+
+The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 
 You can send example requests from [test/health.http](test/health.http) with the REST Client extension in VS Code, or with a JetBrains IDE's built-in HTTP client.
+
+## Accounts and sessions
+
+The auth endpoints in [src/routes/auth.ts](src/routes/auth.ts) call Supabase Auth with the publishable key, through [`@supabase/server`](https://github.com/supabase/server).
+
+- **Session cookies.** Endpoints that start a session set two cookies: `dewem_access_token` (path `/`, expires with the token) and `dewem_refresh_token` (path `/v1/auth`, 30 days). Both are `HttpOnly` and `SameSite=Lax`, and `Secure` in production. Tokens are never in response bodies, so page scripts can't read them.
+- **Calling the API from the browser.** Send requests with `credentials: 'include'`. CORS only allows `WEB_APP_URL`. The web app and the API must share a site (for example `app.dewem.com` and `api.dewem.com`) for the cookies to be sent.
+- **Expired sessions.** Access tokens last about an hour. When an endpoint answers `SESSION_EXPIRED`, call `POST /v1/auth/refresh` once and retry. If that fails too, the user signs in again.
+- **Protected endpoints.** Add `requireAuth(verifyAccessToken)` from [src/middleware/auth.ts](src/middleware/auth.ts). It accepts the session cookie or `Authorization: Bearer <access token>`, verifies the token against the project's signing keys (JWKS), and sets `c.var.user`. It proves who the caller is, not what they may do.
+- **Accounts can't be probed.** Registration, resending a verification email and password reset answer the same way whether or not an account exists. A wrong email and a wrong password both return `INVALID_CREDENTIALS`.
+- **Suspended accounts** (`profiles.status = 'suspended'`) can't sign in, and lose their session at the next refresh or `GET /v1/auth/session`.
+- **Logs** record sign-ins, verifications and password resets by user id and request id only. Supabase Auth keeps its own audit log of every auth event.
+
+### Supabase project settings
+
+Set these once per Supabase project (Dashboard → Authentication):
+
+1. **Sign In / Providers → Email:** enable the email provider and **Confirm email**.
+2. **URL Configuration → Redirect URLs:** add `<WEB_APP_URL>/auth/confirm` and `<WEB_APP_URL>/auth/reset-password`.
+3. **Emails → Templates:** make the links send the token hash to the web app.
+   - **Confirm signup:** `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`
+   - **Reset password:** `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`
+4. **JWT Keys:** the project must use JWT signing keys (the default for new projects), so the API can verify access tokens with the public keys.
+
+The web app's `/auth/confirm` page sends `token_hash` to `POST /v1/auth/verify-email`; `/auth/reset-password` asks for a new password and sends both to `POST /v1/auth/password/reset`.
 
 ## Errors
 
@@ -101,3 +139,18 @@ throw fromSupabaseAuthError(error); // Supabase Auth error → safe code
 ```
 
 Anything else that's thrown becomes `INTERNAL_ERROR` (500), and unknown routes return `NOT_FOUND`.
+
+Errors the auth endpoints return:
+
+| Code                  | When                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_FAILED`   | Invalid input, listed in `fields`: email format, password length (8–72), date of birth, or age under 13. |
+| `BAD_REQUEST`         | The body isn't JSON (`Content-Type: application/json` is required), or is over 16 KB.                    |
+| `INVALID_CREDENTIALS` | Sign-in with a wrong email or password. Never says which.                                                |
+| `EMAIL_NOT_VERIFIED`  | Sign-in before verifying the email address.                                                              |
+| `LINK_EXPIRED`        | A verification or reset link that was already used or is too old.                                        |
+| `UNAUTHENTICATED`     | No session: no access token, no refresh cookie, or a malformed `Authorization` header.                   |
+| `SESSION_EXPIRED`     | The access token expired or is invalid (refresh), or the refresh token no longer works (sign in again).  |
+| `FORBIDDEN`           | The account is suspended, or Supabase has sign-ups turned off.                                           |
+| `RATE_LIMITED`        | Supabase Auth's rate limits, including on emails. Wait `Retry-After` seconds.                            |
+| `SERVICE_UNAVAILABLE` | Supabase Auth can't be reached, or `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` aren't set.                 |
