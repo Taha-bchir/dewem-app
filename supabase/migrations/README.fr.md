@@ -1,14 +1,24 @@
 # Migrations de base de données
 
-Ajoutez ici des migrations SQL relues et horodatées lorsque le schéma du
-produit sera défini. La fondation initiale ne comprend aucune table métier ni
-donnée initiale.
+Migrations SQL du projet Supabase hébergé, appliquées dans l'ordre des noms de fichiers. Nommez les nouveaux fichiers `<AAAAMMJJHHMMSS>_<nom_en_snake_case>.sql`.
 
-Appliquez les migrations approuvées au projet hébergé de l'équipe via l'éditeur
-SQL du tableau de bord Supabase. Chaque modification appliquée doit être
-représentée par son fichier de migration versionné ; ne faites pas de
-modifications non documentées uniquement dans le tableau de bord.
+## Exécuter les migrations
 
-Mettez à jour `packages/database/src/database.types.ts` lorsque des tables
-applicatives seront ajoutées. Ce projet n'utilise ni génération de types avec
-la CLI Supabase ni stack Supabase locale.
+Lancez ces commandes depuis la racine du dépôt. Elles utilisent `DATABASE_URL` de `apps/api/.env`.
+
+| Commande                  | Rôle                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `pnpm db:status`          | Liste les migrations appliquées, en attente et modifiées. Lecture seule.                                  |
+| `pnpm db:migrate:dry-run` | Applique les migrations en attente et exécute leurs vérifications, puis annule tout.                      |
+| `pnpm db:migrate`         | Applique les migrations en attente, chacune dans sa propre transaction.                                   |
+| `pnpm db:test`            | Exécute les scripts de vérification de `supabase/tests/` pour les migrations appliquées. Toujours annulé. |
+
+Les migrations appliquées sont enregistrées dans `app_migrations.schema_migrations` avec une somme de contrôle. Ne modifiez jamais une migration déjà appliquée : l'outil refuse alors de continuer. Ajoutez plutôt une nouvelle migration.
+
+Avant d'exécuter `pnpm db:migrate` sur le projet partagé, essayez `pnpm db:migrate:dry-run` et faites relire la migration. Ne faites pas de modifications de schéma non documentées uniquement dans le tableau de bord.
+
+Mettez à jour `packages/database/src/database.types.ts` dans la même modification que la migration. Ce projet n'utilise ni génération de types avec la CLI Supabase ni stack Supabase locale.
+
+## Vérifications
+
+Chaque migration peut avoir un script de vérification dans `supabase/tests/`, nommé `<même horodatage>_<nom>.test.sql`. Il s'exécute dans une transaction annulée et ne laisse donc aucune donnée ; il se termine par le message « all checks passed » ou s'arrête à la première vérification échouée. Vous pouvez aussi coller un script de vérification dans l'éditeur SQL de Supabase.

@@ -34,6 +34,9 @@ importers:
       '@dewem/utils':
         specifier: workspace:*
         version: link:../../packages/utils
+      '@dewem/validators':
+        specifier: workspace:*
+        version: link:../../packages/validators
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.23)
@@ -170,6 +173,9 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.4
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/ui:
     dependencies:

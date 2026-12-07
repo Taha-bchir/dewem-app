@@ -1,4 +1,7 @@
 {
   "extends": "@dewem/config/typescript/library.json",
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts"],
+  "compilerOptions": {
+    "types": ["node"]
+  }
 }
