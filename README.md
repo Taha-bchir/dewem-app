@@ -1,5 +1,7 @@
 # Dewem
 
+[![CI](https://github.com/Taha-Bchir-Horizon/dewem-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Taha-Bchir-Horizon/dewem-app/actions/workflows/ci.yml)
+
 Dewem is a mobile-first fitness and coaching product concept. This repository provides its web application and shared-service foundation; it intentionally does not implement product flows yet.
 
 ## Technology
@@ -86,6 +88,20 @@ instead of creating a separate app shell for each feature.
 | `pnpm typecheck`    | Run TypeScript checks across the workspace          |
 | `pnpm format`       | Format tracked and source files with Prettier       |
 | `pnpm format:check` | Check formatting without changing files             |
+| `pnpm dev:api`      | Start the backend API in development mode           |
+| `pnpm test`         | Run the automated tests                             |
+| `pnpm db:status`    | List applied and pending database migrations        |
+| `pnpm db:migrate`   | Apply pending database migrations                   |
+
+## Code style and CI
+
+Every pull request and every push to `main` runs [CI](.github/workflows/ci.yml): format check, lint, typecheck, tests and build. A failed step shows as a red check on the pull request; open it to see which step failed. Run the same checks locally with `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+
+To keep formatting identical on every machine:
+
+- Prettier and its plugin are pinned to exact versions. Use `pnpm format`, or the Prettier VS Code extension, which the workspace settings point at the repository's Prettier.
+- `.gitattributes` checks out every text file with LF line endings, whatever your Git `core.autocrlf` setting.
+- `pnpm-lock.yaml` is written by pnpm only; Prettier ignores it.
 
 ## Environment and secrets
 

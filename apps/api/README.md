@@ -48,11 +48,23 @@ Run these from `apps/api`. From the repository root, `pnpm build`, `pnpm test`, 
 | `pnpm typecheck` | Type-checks with `tsc`.                            |
 | `pnpm lint`      | Lints with ESLint.                                 |
 
+## Environments
+
+`APP_ENV` in `apps/api/.env` selects the environment. The API validates its configuration at startup in [src/config/env.ts](src/config/env.ts) and refuses to start if it's invalid.
+
+| `APP_ENV`     | Used for                                                                 | Credentials                                                           |
+| ------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `development` | Local work against the shared development Supabase project. The default. | Optional                                                              |
+| `test`        | Automated tests and CI. Set automatically by Vitest and CI.              | Not used                                                              |
+| `production`  | The deployed API, with its own Supabase project.                         | `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are required |
+
+The active environment appears in the startup log and in the `environment` field of `GET /health`. The `pnpm db:*` commands print the environment and database host before they run.
+
 ## Endpoints
 
 | Method | Path         | Description                                                                                                                                                   |
 | ------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/health`    | Checks that the server is running. Returns `status`, `uptime` and `timestamp`.                                                                                |
+| `GET`  | `/health`    | Checks that the server is running. Returns `status`, `environment`, `uptime` and `timestamp`.                                                                 |
 | `GET`  | `/health/db` | Runs `select 1` on Postgres. Returns 200 with `latencyMs` if it works, or 503 with `status: "unavailable"` if it doesn't. The reason is logged, not returned. |
 
 You can send example requests from [test/health.http](test/health.http) with the REST Client extension in VS Code, or with a JetBrains IDE's built-in HTTP client.

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import { checkDatabaseHealth } from '@dewem/database/postgres';
+import { env } from './config/env';
 import { getDb } from './lib/db';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
@@ -14,6 +15,7 @@ app.notFound(notFoundHandler);
 app.get('/health', (c) =>
   c.json({
     status: 'ok',
+    environment: env.APP_ENV,
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   }),

@@ -1,0 +1,15 @@
+# Store and check out text files with LF on every OS, whatever core.autocrlf says.
+# Prettier also writes LF, so formatting no longer differs between Windows and macOS/Linux.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.gz binary
+*.woff binary
+*.woff2 binary
