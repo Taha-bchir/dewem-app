@@ -1,5 +1,7 @@
 # Dewem
 
+[![CI](https://github.com/Taha-Bchir-Horizon/dewem-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Taha-Bchir-Horizon/dewem-app/actions/workflows/ci.yml)
+
 Dewem est un concept de produit mobile-first dédié au fitness et au coaching.
 Ce dépôt fournit les bases de son application web et de ses services partagés ;
 les fonctionnalités du produit ne sont volontairement pas encore développées.
@@ -108,6 +110,20 @@ frontend. L'équipe backend peut choisir son framework et initialiser
 | `pnpm typecheck`    | Vérifier les types TypeScript dans l'espace de travail |
 | `pnpm format`       | Formater les fichiers avec Prettier                    |
 | `pnpm format:check` | Vérifier le formatage sans modifier les fichiers       |
+| `pnpm dev:api`      | Démarrer l'API backend en développement                |
+| `pnpm test`         | Exécuter les tests automatisés                         |
+| `pnpm db:status`    | Lister les migrations appliquées et en attente         |
+| `pnpm db:migrate`   | Appliquer les migrations en attente                    |
+
+## Style de code et CI
+
+Chaque pull request et chaque push sur `main` lance la [CI](.github/workflows/ci.yml) : vérification du formatage, lint, vérification des types, tests et build. Une étape en échec apparaît comme une vérification rouge sur la pull request ; ouvrez-la pour voir l'étape concernée. Lancez les mêmes vérifications en local avec `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+
+Pour que le formatage soit identique sur toutes les machines :
+
+- Prettier et son plugin sont fixés à des versions exactes. Utilisez `pnpm format`, ou l'extension Prettier de VS Code, que les paramètres de l'espace de travail font pointer vers le Prettier du dépôt.
+- `.gitattributes` extrait tous les fichiers texte avec des fins de ligne LF, quel que soit votre réglage Git `core.autocrlf`.
+- `pnpm-lock.yaml` est écrit uniquement par pnpm ; Prettier l'ignore.
 
 ## Variables d'environnement et secrets
 

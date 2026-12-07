@@ -5,3 +5,5 @@
 **/dist/**
 **/out/**
 apps/web/public/swagger-ui/**
+pnpm-lock.yaml
+skills-lock.json

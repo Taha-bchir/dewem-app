@@ -305,25 +305,26 @@ async function test() {
   console.log(`${runnable.length} check script(s) passed. Nothing was saved.`);
 }
 
+/** Shows which environment and database host a command is about to touch. */
+function printTarget() {
+  const host = new URL(databaseUrl).hostname;
+  const environment = process.env.APP_ENV ?? 'development';
+  console.log(`Target: ${environment} database at ${host}\n`);
+}
+
 const commands: Record<string, () => Promise<void>> = {
   status,
   migrate: () => (process.argv.includes('--dry-run') ? dryRun() : migrate()),
   test,
 };
 
-const command = commands[process.argv[2] ?? ''];
-
-if (!command) {
-  console.error('Usage: db.ts <status | migrate [--dry-run] | test>');
+try {
+  printTarget();
+  await commands[process.argv[2]!]!();
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`\nError: ${message}`);
   process.exitCode = 1;
-} else {
-  try {
-    await command();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`\nError: ${message}`);
-    process.exitCode = 1;
-  } finally {
-    await sql.end();
-  }
+} finally {
+  await sql.end();
 }
