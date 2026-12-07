@@ -1,50 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
   accountEmailSchema,
-  ageOn,
   authSessionResponseSchema,
   newPasswordSchema,
   registerSchema,
   signInSchema,
 } from '@dewem/validators';
 
-describe('ageOn', () => {
-  const on = (date: string) => new Date(`${date}T12:00:00Z`);
-
-  it('counts whole years', () => {
-    expect(ageOn('2013-06-15', on('2026-06-14'))).toBe(12);
-    expect(ageOn('2013-06-15', on('2026-06-15'))).toBe(13);
-    expect(ageOn('2013-06-15', on('2026-12-31'))).toBe(13);
-  });
-
-  it('treats a 29 February birthday as reached on 1 March in other years', () => {
-    expect(ageOn('2012-02-29', on('2025-02-28'))).toBe(12);
-    expect(ageOn('2012-02-29', on('2025-03-01'))).toBe(13);
-    expect(ageOn('2012-02-29', on('2024-02-29'))).toBe(12);
-  });
-
-  it('is negative for dates in the future', () => {
-    expect(ageOn('2030-01-01', on('2026-12-07'))).toBeLessThan(0);
-  });
-});
-
 describe('registerSchema', () => {
   const valid = {
     email: 'alex@example.com',
     password: 'correct horse battery',
-    dateOfBirth: '1990-05-17',
   };
 
-  it('makes the display name optional', () => {
+  it('needs only an email and a password', () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
+    expect(
+      registerSchema.safeParse({ ...valid, displayName: 'Alex' }).success,
+    ).toBe(true);
   });
 
-  it('rejects impossible and future dates of birth', () => {
-    for (const dateOfBirth of ['1990-02-30', '2999-01-01', '1800-01-01']) {
-      expect(registerSchema.safeParse({ ...valid, dateOfBirth }).success).toBe(
+  it('rejects a blank or overlong display name', () => {
+    for (const displayName of ['   ', 'x'.repeat(51)]) {
+      expect(registerSchema.safeParse({ ...valid, displayName }).success).toBe(
         false,
       );
     }
+  });
+
+  it('rejects any other field', () => {
+    expect(
+      registerSchema.safeParse({ ...valid, dateOfBirth: '1990-05-17' }).success,
+    ).toBe(false);
   });
 });
 

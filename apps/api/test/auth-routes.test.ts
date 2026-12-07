@@ -14,26 +14,47 @@ import {
   userB,
 } from './auth-helpers';
 
-const adultBirthDate = '1990-05-17';
-
-/** A date of birth that makes someone `years` old today. */
-function birthDateForAge(years: number) {
-  const date = new Date();
-  date.setUTCFullYear(date.getUTCFullYear() - years);
-  return date.toISOString().slice(0, 10);
-}
-
 describe('POST /v1/auth/register', () => {
   const valid = {
     email: '  Alex@Example.com ',
     password: 'correct horse battery',
     displayName: 'Alex',
-    dateOfBirth: adultBirthDate,
   };
 
-  it('creates the account and sends the verification email', async () => {
+  it('signs the new user in when email confirmation is off', async () => {
+    const { app, gateway, logger } = createAuthTestApp();
+    const session = sessionFor(userA);
+    gateway.signUp.mockResolvedValue(session);
+
+    const response = await app.request('/v1/auth/register', postJson(valid));
+
+    expect(response.status).toBe(201);
+    expect(gateway.signUp).toHaveBeenCalledWith({
+      email: 'alex@example.com',
+      password: 'correct horse battery',
+      displayName: 'Alex',
+      emailRedirectTo: 'http://localhost:3000/auth/confirm',
+    });
+    expect(await response.json()).toEqual({
+      user: { id: userA.id, email: userA.email },
+      profile: profileFor(userA),
+      session: { expiresAt: new Date((NOW_S + 3600) * 1000).toISOString() },
+    });
+    const cookies = setCookies(response);
+    expect(cookies.get('dewem_access_token')?.value).toBe(session.accessToken);
+    expect(cookies.get('dewem_refresh_token')?.value).toBe(
+      session.refreshToken,
+    );
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(logger.info).toHaveBeenCalledWith('User registered', {
+      requestId: expect.any(String),
+      userId: userA.id,
+    });
+  });
+
+  it('asks the user to verify their email when confirmation is on', async () => {
     const { app, gateway } = createAuthTestApp();
-    gateway.signUp.mockResolvedValue();
+    gateway.signUp.mockResolvedValue(null);
 
     const response = await app.request('/v1/auth/register', postJson(valid));
 
@@ -41,48 +62,44 @@ describe('POST /v1/auth/register', () => {
     expect(await response.json()).toEqual({
       message: AUTH_MESSAGES.verificationSent,
     });
-    expect(gateway.signUp).toHaveBeenCalledWith({
-      email: 'alex@example.com',
-      password: 'correct horse battery',
-      displayName: 'Alex',
-      dateOfBirth: adultBirthDate,
-      emailRedirectTo: 'http://localhost:3000/auth/confirm',
-    });
-    // Registration alone never signs anyone in.
+    // No session until the email is verified.
     expect(response.headers.getSetCookie()).toEqual([]);
-    expect(response.headers.get('Cache-Control')).toBe('no-store');
   });
 
-  it('turns away people under 13, who need a guardian-managed account', async () => {
+  it('makes the display name optional', async () => {
     const { app, gateway } = createAuthTestApp();
+    gateway.signUp.mockResolvedValue(sessionFor(userA));
 
     const response = await app.request(
       '/v1/auth/register',
-      postJson({ ...valid, dateOfBirth: birthDateForAge(12) }),
+      postJson({
+        email: 'alex@example.com',
+        password: 'correct horse battery',
+      }),
     );
-    const error = await errorOf(response);
 
-    expect(response.status).toBe(422);
-    expect(error.code).toBe('VALIDATION_FAILED');
-    expect(error.fields).toEqual([
-      {
-        field: 'dateOfBirth',
-        message: expect.stringMatching(/13 or older[\s\S]*parent or guardian/),
-      },
-    ]);
-    expect(gateway.signUp).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(gateway.signUp).toHaveBeenCalledWith(
+      expect.not.objectContaining({ displayName: expect.anything() }),
+    );
   });
 
-  it('accepts someone who turned 13 today', async () => {
+  it('answers a duplicate email with a generic conflict', async () => {
     const { app, gateway } = createAuthTestApp();
-    gateway.signUp.mockResolvedValue();
-
-    const response = await app.request(
-      '/v1/auth/register',
-      postJson({ ...valid, dateOfBirth: birthDateForAge(13) }),
+    gateway.signUp.mockRejectedValue(
+      new AppError('CONFLICT', {
+        message: 'Unable to create an account with these details.',
+      }),
     );
 
-    expect(response.status).toBe(202);
+    const response = await app.request('/v1/auth/register', postJson(valid));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toMatchObject({
+      code: 'CONFLICT',
+      message: 'Unable to create an account with these details.',
+    });
+    expect(response.headers.getSetCookie()).toEqual([]);
   });
 
   it('reports every invalid field and never echoes the password', async () => {
@@ -90,17 +107,12 @@ describe('POST /v1/auth/register', () => {
 
     const response = await app.request(
       '/v1/auth/register',
-      postJson({
-        email: 'not-an-email',
-        password: 'short',
-        dateOfBirth: '17/05/1990',
-      }),
+      postJson({ email: 'not-an-email', password: 'short' }),
     );
     const error = await errorOf(response);
 
     expect(response.status).toBe(422);
     expect(error.fields?.map((f) => f.field).sort()).toEqual([
-      'dateOfBirth',
       'email',
       'password',
     ]);

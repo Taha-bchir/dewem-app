@@ -1,13 +1,9 @@
 import type { OpenAPIV3 } from 'openapi-types';
-import {
-  MINIMUM_ACCOUNT_AGE,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-} from '@dewem/validators';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@dewem/validators';
 
 /**
- * OpenAPI description of `/v1/auth` (PB-001): registration, email verification, sign-in,
- * sessions and password recovery. Merged into the main document in `openapi.ts`.
+ * OpenAPI description of `/v1/auth`: registration, sign-in, sign-out and sessions, plus
+ * email verification and password recovery. Merged into the main document in `openapi.ts`.
  */
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
@@ -54,9 +50,9 @@ const commonErrors = {
 export const authTag: OpenAPIV3.TagObject = {
   name: 'Auth',
   description: [
-    'Registration, email verification, sign-in, sessions and password recovery, backed by Supabase Auth.',
+    'Registration, sign-in, sign-out and sessions, plus email verification and password recovery, backed by Supabase Auth.',
     '',
-    '**Sessions.** Successful sign-in, email verification, password reset and refresh set two',
+    '**Sessions.** Registration (without email confirmation), sign-in, email verification, password reset and refresh set two',
     '`HttpOnly` cookies. Tokens never appear in response bodies. Browsers must send requests with',
     "`credentials: 'include'` from the web app's origin (the only origin CORS allows). API clients",
     'can send `Authorization: Bearer <access token>` instead of the cookie.',
@@ -64,8 +60,9 @@ export const authTag: OpenAPIV3.TagObject = {
     '**Access tokens expire** (usually after an hour). When an endpoint answers `SESSION_EXPIRED`,',
     'call `POST /v1/auth/refresh` once and retry; if that also fails, ask the user to sign in.',
     '',
-    '**Email links** open web app pages: `/auth/confirm` (verification) and `/auth/reset-password`.',
-    'Each page reads `token_hash` from its URL and sends it to the matching endpoint.',
+    '**Email links** open web app pages: `/auth/confirm` (verification, only when the Supabase project',
+    'requires email confirmation) and `/auth/reset-password`. Each page reads `token_hash` from its URL',
+    'and sends it to the matching endpoint.',
   ].join('\n'),
 };
 
@@ -74,16 +71,19 @@ export const authPaths: OpenAPIV3.PathsObject = {
     post: {
       operationId: 'register',
       summary: 'Create an account',
-      description: `Creates an unverified account and emails a verification link. People under ${MINIMUM_ACCOUNT_AGE} are refused: a parent or guardian sets up their account. The answer is the same if the email address is already registered.`,
+      description:
+        'Creates an account with the `member` role. If the Supabase project does not require email confirmation, the user is signed in at once (`201`). If it does, a verification link is emailed (`202`) and the session starts at `POST /v1/auth/verify-email`; an already-registered address then gets the same `202`.',
       tags: ['Auth'],
       requestBody: jsonBody('RegisterRequest'),
       responses: {
+        '201': sessionStarted('Account created; the session has started.'),
         '202': jsonResponse(
-          'Verification email sent (or the address was already registered).',
+          'Verification email sent. Only when email confirmation is required.',
           'AuthMessageResponse',
         ),
         ...commonErrors,
         '403': errorRef('Forbidden'),
+        '409': errorRef('Conflict'),
       },
     },
   },
@@ -238,16 +238,15 @@ export const authSchemas: Record<string, OpenAPIV3.SchemaObject> = {
   RegisterRequest: {
     type: 'object',
     additionalProperties: false,
-    required: ['email', 'password', 'dateOfBirth'],
+    required: ['email', 'password'],
     properties: {
       email,
       password: newPassword,
-      displayName: { type: 'string', minLength: 1, maxLength: 50 },
-      dateOfBirth: {
+      displayName: {
         type: 'string',
-        format: 'date',
-        description: `YYYY-MM-DD. The person must be at least ${MINIMUM_ACCOUNT_AGE}.`,
-        example: '1990-05-17',
+        minLength: 1,
+        maxLength: 50,
+        description: 'Optional. Trimmed; shown on the profile.',
       },
     },
   },
@@ -348,7 +347,10 @@ const error = (description: string): OpenAPIV3.ResponseObject => ({
 export const authResponses: Record<string, OpenAPIV3.ResponseObject> = {
   BadRequest: error('`BAD_REQUEST`: the body is not JSON, or is too large.'),
   ValidationFailed: error(
-    '`VALIDATION_FAILED`: `error.fields` lists each invalid input, such as a weak password or an age under the minimum.',
+    '`VALIDATION_FAILED`: `error.fields` lists each invalid input, such as an invalid email or a weak password.',
+  ),
+  Conflict: error(
+    '`CONFLICT`: an account cannot be created with these details (for example, the email is already registered). The message never says which.',
   ),
   RateLimited: error('`RATE_LIMITED`: wait for the `Retry-After` seconds.'),
   ServiceUnavailable: error(

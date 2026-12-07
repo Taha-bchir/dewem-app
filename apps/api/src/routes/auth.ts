@@ -54,7 +54,7 @@ export const EMAIL_LINK_PATHS = {
   resetPassword: '/auth/reset-password',
 } as const;
 
-// The same answer whether or not an account exists, so nobody can test for one.
+// Where an email is sent, the same answer whether or not an account exists.
 export const AUTH_MESSAGES = {
   verificationSent: 'Check your email for a link to verify your account.',
   verificationResent:
@@ -69,7 +69,7 @@ const message = (text: string): AuthMessageResponse => ({ message: text });
 const toIso = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toISOString();
 
-/** Registration, email verification, sign-in, sessions and password recovery (PB-001). */
+/** Registration, sign-in, sign-out and sessions, plus email verification and password recovery. */
 export function createAuthRoutes(deps: AuthRouteDeps) {
   const { gateway, logger } = deps;
   const now = deps.now ?? Date.now;
@@ -114,6 +114,7 @@ export function createAuthRoutes(deps: AuthRouteDeps) {
     c: Context,
     session: AuthSession,
     event?: string,
+    status: 200 | 201 = 200,
   ) {
     const profile = await deps.readProfile({
       accessToken: session.accessToken,
@@ -134,7 +135,7 @@ export function createAuthRoutes(deps: AuthRouteDeps) {
       profile,
       session: { expiresAt: toIso(session.expiresAt) },
     };
-    return c.json(body, 200);
+    return c.json(body, status);
   }
 
   const routes = new Hono<{ Variables: AuthVariables }>();
@@ -148,10 +149,15 @@ export function createAuthRoutes(deps: AuthRouteDeps) {
 
   routes.post('/register', async (c) => {
     const input = await readJsonBody(c, registerSchema);
-    await gateway.signUp({
+    const session = await gateway.signUp({
       ...input,
       emailRedirectTo: emailLink(EMAIL_LINK_PATHS.verifyEmail),
     });
+
+    // Without email confirmation, the new user is signed in straight away.
+    if (session) {
+      return startSession(c, session, 'User registered', 201);
+    }
     return c.json(message(AUTH_MESSAGES.verificationSent), 202);
   });
 

@@ -6,10 +6,6 @@ import { displayNameSchema, profileSchema } from './users';
  * sessions and password recovery. Shared by the API and the web app.
  */
 
-/** Younger people need an account managed by a parent or guardian. */
-export const MINIMUM_ACCOUNT_AGE = 13;
-const MAXIMUM_ACCOUNT_AGE = 120;
-
 export const PASSWORD_MIN_LENGTH = 8;
 /** Supabase Auth hashes passwords with bcrypt, which ignores anything after 72 bytes. */
 export const PASSWORD_MAX_LENGTH = 72;
@@ -31,36 +27,6 @@ export const newPasswordSchema = z
   .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters.`)
   .max(PASSWORD_MAX_LENGTH, `Use ${PASSWORD_MAX_LENGTH} characters or fewer.`);
 
-/** Whole years between a `YYYY-MM-DD` date of birth and `today`, using UTC dates. */
-export function ageOn(dateOfBirth: string, today: Date = new Date()): number {
-  const [year, month, day] = dateOfBirth.split('-').map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  const todayMonth = today.getUTCMonth() + 1;
-  const todayDay = today.getUTCDate();
-  const hadBirthday =
-    todayMonth > month || (todayMonth === month && todayDay >= day);
-
-  return today.getUTCFullYear() - year - (hadBirthday ? 0 : 1);
-}
-
-export const dateOfBirthSchema = z.iso
-  .date('Enter your date of birth as YYYY-MM-DD.')
-  .superRefine((value, ctx) => {
-    const age = ageOn(value);
-
-    if (age < 0 || age > MAXIMUM_ACCOUNT_AGE) {
-      ctx.addIssue({ code: 'custom', message: 'Enter a valid date of birth.' });
-    } else if (age < MINIMUM_ACCOUNT_AGE) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `You must be ${MINIMUM_ACCOUNT_AGE} or older to create an account. A parent or guardian can set up an account for a child.`,
-      });
-    }
-  });
-
 /** A one-time token from an email link (`token_hash` in the link's query string). */
 const tokenHashSchema = z
   .string()
@@ -73,7 +39,6 @@ export const registerSchema = z.strictObject({
   email: accountEmailSchema,
   password: newPasswordSchema,
   displayName: displayNameSchema.optional(),
-  dateOfBirth: dateOfBirthSchema,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

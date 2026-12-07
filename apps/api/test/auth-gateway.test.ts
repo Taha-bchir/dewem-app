@@ -121,11 +121,10 @@ describe('createSupabaseAuthGateway', () => {
       email: 'alex@example.com',
       password: 'correct horse battery',
       displayName: 'Alex',
-      dateOfBirth: '1990-05-17',
       emailRedirectTo: 'http://localhost:3000/auth/confirm',
     };
 
-    it('passes the display name and date of birth as sign-up metadata', async () => {
+    it('passes the display name as sign-up metadata', async () => {
       auth.signUp.mockResolvedValue(ok({ user: {}, session: null }));
 
       await gateway.signUp(input);
@@ -135,17 +134,50 @@ describe('createSupabaseAuthGateway', () => {
         password: 'correct horse battery',
         options: {
           emailRedirectTo: 'http://localhost:3000/auth/confirm',
-          data: { display_name: 'Alex', date_of_birth: '1990-05-17' },
+          data: { display_name: 'Alex' },
         },
       });
     });
 
-    it('does not reveal that an account already exists', async () => {
+    it('sends no metadata without a display name', async () => {
+      auth.signUp.mockResolvedValue(ok({ user: {}, session: null }));
+
+      await gateway.signUp({ ...input, displayName: undefined });
+
+      expect(auth.signUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          options: expect.objectContaining({ data: {} }),
+        }),
+      );
+    });
+
+    it('returns the session when email confirmation is off', async () => {
+      auth.signUp.mockResolvedValue(
+        ok({ user: supabaseSession.user, session: supabaseSession }),
+      );
+
+      expect(await gateway.signUp(input)).toMatchObject({
+        accessToken: 'access',
+        user: { id: 'user-1' },
+      });
+    });
+
+    it('returns null when the email must be verified first', async () => {
+      auth.signUp.mockResolvedValue(ok({ user: {}, session: null }));
+
+      expect(await gateway.signUp(input)).toBeNull();
+    });
+
+    it('reports a duplicate email as a generic conflict', async () => {
       auth.signUp.mockResolvedValueOnce(fail('user_already_exists', 422));
       auth.signUp.mockResolvedValueOnce(fail('email_exists', 422));
 
-      await expect(gateway.signUp(input)).resolves.toBeUndefined();
-      await expect(gateway.signUp(input)).resolves.toBeUndefined();
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await expect(gateway.signUp(input)).rejects.toMatchObject({
+          code: 'CONFLICT',
+          message: 'Unable to create an account with these details.',
+        });
+      }
     });
 
     it('reports weak passwords on the password field', async () => {

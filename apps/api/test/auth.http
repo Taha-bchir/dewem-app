@@ -4,15 +4,14 @@
 
 @api = http://localhost:8787
 
-### Create an account (then open the link in the verification email)
+### Create an account (signs in at once, unless email confirmation is on)
 POST {{api}}/v1/auth/register
 Content-Type: application/json
 
 {
   "email": "alex@example.com",
   "password": "correct horse battery",
-  "displayName": "Alex",
-  "dateOfBirth": "1990-05-17"
+  "displayName": "Alex"
 }
 
 ### Verify the email with the token_hash from the link

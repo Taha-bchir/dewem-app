@@ -27,8 +27,7 @@ export type SignUpInput = {
   email: string;
   password: string;
   displayName?: string;
-  dateOfBirth: string;
-  /** The web page that the verification email links to. */
+  /** The web page that the verification email links to, when verification is on. */
   emailRedirectTo: string;
 };
 
@@ -37,8 +36,11 @@ export type SignUpInput = {
  * {@link AppError}s; Supabase's own messages are never passed on.
  */
 export interface AuthGateway {
-  /** Creates an unverified account and emails a verification link. */
-  signUp(input: SignUpInput): Promise<void>;
+  /**
+   * Creates an account. When the Supabase project requires email confirmation, emails a
+   * verification link and returns `null`; otherwise returns the new session.
+   */
+  signUp(input: SignUpInput): Promise<AuthSession | null>;
   /** Confirms the email address from a verification link and starts a session. */
   verifyEmail(tokenHash: string): Promise<AuthSession>;
   resendVerification(email: string, emailRedirectTo: string): Promise<void>;
@@ -57,12 +59,6 @@ export type SupabaseAuthConfig = {
   publishableKey?: string;
   logger: Logger;
 };
-
-/**
- * Account-existence errors are treated as success by the endpoints that send email, so
- * that their responses never reveal whether someone has an account.
- */
-const ACCOUNT_EXISTS_CODES = new Set(['user_already_exists', 'email_exists']);
 
 /** Errors the email-sending endpoints still report. Anything else is logged and hidden. */
 const REPORTED_EMAIL_ERRORS = new Set([
@@ -138,29 +134,22 @@ export function createSupabaseAuthGateway(
   }
 
   return {
-    async signUp({
-      email,
-      password,
-      displayName,
-      dateOfBirth,
-      emailRedirectTo,
-    }) {
-      const { error } = await client().auth.signUp({
+    async signUp({ email, password, displayName, emailRedirectTo }) {
+      const { data, error } = await client().auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo,
-          // Read by the sign-up trigger (display_name) and by onboarding (date_of_birth).
-          data: {
-            ...(displayName ? { display_name: displayName } : {}),
-            date_of_birth: dateOfBirth,
-          },
+          // Read by the sign-up trigger to fill in profiles.display_name.
+          data: displayName ? { display_name: displayName } : {},
         },
       });
 
-      if (error && !ACCOUNT_EXISTS_CODES.has(error.code ?? '')) {
-        throw toAppError(error);
-      }
+      // With email confirmation on, Supabase answers an already-registered address as if
+      // the sign-up worked, so nothing is revealed. With it off, it reports the duplicate,
+      // which becomes a CONFLICT with a generic message.
+      if (error) throw toAppError(error);
+      return data.session ? toAuthSession(data.session) : null;
     },
 
     async verifyEmail(tokenHash) {
