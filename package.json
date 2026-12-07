@@ -10,6 +10,7 @@
     "dev": "turbo run dev --filter=@dewem/web",
     "dev:api": "turbo run dev --filter=@dewem/api",
     "lint": "turbo run lint",
+    "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "turbo run typecheck"

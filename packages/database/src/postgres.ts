@@ -31,7 +31,10 @@ export async function checkDatabaseHealth(sql: Sql): Promise<DatabaseHealth> {
 
   try {
     await sql`select 1`;
-    return { status: 'ok', latencyMs: Math.round(performance.now() - startedAt) };
+    return {
+      status: 'ok',
+      latencyMs: Math.round(performance.now() - startedAt),
+    };
   } catch (error) {
     return {
       status: 'error',
