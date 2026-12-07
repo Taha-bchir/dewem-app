@@ -8,6 +8,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --filter=@dewem/web",
+    "dev:api": "turbo run dev --filter=@dewem/api",
     "lint": "turbo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

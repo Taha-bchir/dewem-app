@@ -1,0 +1,8 @@
+# Requests for the VS Code REST Client / JetBrains HTTP Client.
+# Start the server first: pnpm dev:api
+
+@baseUrl = http://localhost:8787
+
+### Health check
+GET {{baseUrl}}/health
+Accept: application/json
