@@ -8,10 +8,11 @@ installation.
 ## What you are setting up
 
 Dewem is a pnpm/Turborepo monorepo. The current web application is
-`apps/web`, built with Next.js App Router. The app uses Next.js Route Handlers
-and Server Actions for server-side work, and shared code lives in `packages/`.
-Supabase is the hosted service for database, authentication, and future file
-storage.
+`apps/web`, built with Next.js App Router. A separate backend is reserved at
+`apps/api`; it currently contains only a README and is not runnable. The
+backend framework has not been selected. Shared code lives in `packages/`,
+and Supabase is the hosted service for database, authentication, and future
+file storage.
 
 This repository is a foundation, not a finished product. It does not yet
 include sign-in screens, Dewem business tables, dashboards, fitness workflows,
@@ -124,13 +125,17 @@ Replace the example values with the values for the team's hosted development
 project:
 
 ```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-public-anon-or-publishable-key
 ```
 
 Save the file. Do not add quotes unless the value itself requires them. The
 variable name remains `NEXT_PUBLIC_SUPABASE_ANON_KEY` whether the dashboard
-provides an anon key or a publishable key.
+provides an anon key or a publishable key. `NEXT_PUBLIC_API_BASE_URL` is the
+public origin of the future backend service; the default local address is
+`http://localhost:3001`. The web shell can run without the API service. No
+business API endpoints exist until the backend team initializes `apps/api`.
 
 The root `.gitignore` excludes `.env.local`. Keep your real local values there;
 do not replace the placeholders in `apps/web/.env.example` with project
@@ -144,10 +149,12 @@ platform's environment-variable settings:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_API_BASE_URL`
 
 Use the development project's values for development or preview deployments,
-and the separate production project's values for production. Redeploy after
-changing deployment environment variables so the application picks them up.
+and the separate production project's values for production. Set the API base
+URL to the matching deployed backend origin. Redeploy after changing
+deployment environment variables so the application picks them up.
 Never add a service-role or secret key to these settings under a
 `NEXT_PUBLIC_*` name.
 
@@ -162,6 +169,8 @@ pnpm dev
 Leave this terminal open while you use the app. The workspace command prepares
 the Swagger UI assets before starting Next.js; use this command rather than
 running `next dev` directly.
+The separate API is not implemented yet, so nothing is expected to be
+listening on port 3001.
 
 Open these URLs in your browser:
 
@@ -265,12 +274,22 @@ When schema work is introduced:
 6. Design and test RLS policies before exposing user data to browser clients.
 
 Do not make undocumented dashboard-only schema changes. Keep SQL changes
-reviewed and protect application data with appropriate RLS policies.
+reviewed and protect application data with appropriate RLS policies. The API
+handoff is described in [apps/api/README.md](../apps/api/README.md).
 
 ## 8. Repository map and where to make changes
 
 ```text
-apps/web/                 Next.js application, routes, and feature code
+apps/web/                 Next.js frontend and web-specific endpoints
+apps/web/src/app/page.tsx Shared Dewem workspace shell based on shadcn sidebar-07
+apps/web/src/app/train/ Training page
+apps/web/src/app/nutrition/ Nutrition page
+apps/web/src/app/progress/ Progress page
+apps/web/src/app/profile/ Profile page
+apps/web/src/components/app-sidebar.tsx  Shared sidebar and navigation
+apps/web/src/components/workspace-shell.tsx Shared responsive shell and theme switch
+apps/web/src/components/ui/ shadcn/ui components used by the web app
+apps/api/                 Backend handoff; README only until service setup
 packages/auth/            Shared Supabase identity/session helpers
 packages/config/          Shared TypeScript, ESLint, and Prettier configs
 packages/database/        Supabase clients and database TypeScript types
@@ -281,21 +300,35 @@ supabase/migrations/      Reviewed SQL changes for the hosted project
 docs/                     Architecture, setup, database, and team guides
 ```
 
-- **Pages and HTTP endpoints:** `apps/web/src/app`. Keep route files focused;
-  use Route Handlers for HTTP APIs and Server Actions for UI mutations.
+- **Pages and web-specific endpoints:** `apps/web/src/app`. Keep these routes
+  focused on rendering and web health/documentation endpoints.
+- **Business API:** `apps/api`. The API service is not implemented yet; the
+  backend team documents its framework and commands in `apps/api/README.md`.
 - **Feature code:** as features grow, organize related code under
   `apps/web/src/features/<feature>`.
 - **Shared UI:** `packages/ui`. Keep feature-specific screens in the app until
   multiple consumers need them.
+- **Web shell and shadcn components:** extend the shared sidebar at
+  `apps/web/src/components/app-sidebar.tsx`; reusable generated components live
+  in `apps/web/src/components/ui`. To add a shadcn component, run
+  `npx shadcn@latest add <component>` from `apps/web`. Do not create a
+  separate navigation shell for each feature.
+- **Main pages:** `/`, `/train`, `/nutrition`, `/progress`, and `/profile`.
+  The shared workspace shell provides desktop sidebar navigation, mobile
+  bottom tabs, and a persistent light/dark theme toggle.
 - **Supabase clients and types:** `packages/database`.
 - **Authentication helpers:** `packages/auth`. Authentication establishes
   identity; server operations still need resource-level authorization.
 - **Reusable validation:** `packages/validators`; keep one-off schemas close
   to their feature.
-- **HTTP API documentation:** update `apps/web/src/lib/openapi.ts` whenever a
-  Route Handler changes. Swagger is served at `/api-docs`.
+- **Frontend API requests:** use `getApiUrl()` from
+  `apps/web/src/lib/api-client.ts` so requests use `NEXT_PUBLIC_API_BASE_URL`.
+  This configures the API origin; no business endpoints exist yet.
+- **Web system documentation:** web health routes and their OpenAPI listing
+  are served by `apps/web`. Coordinate the future business API's OpenAPI
+  contract with the backend team.
 - **Database changes:** follow the migration process in
-  [DATABASE.md](./DATABASE.md).
+  [the Supabase migrations guide](../supabase/migrations/README.md).
 
 Shared packages must not import from `apps/web`. Keep business logic and data
 access out of presentation components where practical.

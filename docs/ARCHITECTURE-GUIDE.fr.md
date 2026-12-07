@@ -7,21 +7,20 @@ Supabase. Pour installer le projet, commencez par le
 
 ## En bref
 
-Dewem est un dépôt unique qui contient une application web et du code
-réutilisable. L'application web est construite avec Next.js. Elle peut
-afficher les pages dans le navigateur et exécuter du code côté serveur ; à ce
-stade, il n'est donc pas nécessaire d'avoir une application backend séparée.
-Supabase est un service hébergé que l'application pourra utiliser pour
-l'authentification, PostgreSQL et le stockage de fichiers lorsque ces
-fonctionnalités seront développées.
+Dewem est un dépôt unique qui contient une application web, un dossier réservé
+à un service API séparé et du code réutilisable. L'application web utilise
+Next.js ; le framework du backend n'a pas encore été choisi. Supabase est un
+service hébergé prévu pour l'authentification, PostgreSQL et le stockage de
+fichiers lorsque ces fonctionnalités seront développées.
 
 ```mermaid
 flowchart LR
     Person[Équipe ou utilisateur] --> Browser[Navigateur]
     Browser --> Web[apps/web<br/>Pages et interface Next.js]
-    Web --> Server[Serveur Next.js<br/>Route Handlers et Server Actions]
-    Server --> Shared[Packages partagés<br/>auth, database, validators, utils]
+    Web --> API[apps/api<br/>Backend API, framework à définir]
+    API --> Shared[Packages partagés<br/>auth, database, validators, utils]
     Shared --> Supabase[Supabase hébergé<br/>Auth et PostgreSQL]
+    Web --> WebHealth[Endpoints de santé Next.js]
     Web --> UI[packages/ui<br/>Fondation UI partagée]
 ```
 
@@ -45,7 +44,14 @@ peut réutiliser.
 
 ```text
 apps/
-  web/                 Site Dewem et endpoints serveur
+  web/                 Frontend Next.js et endpoints propres au site
+    src/components/app-sidebar.tsx  Shell partagé avec barre latérale
+    src/components/ui/              Composants shadcn/ui partagés
+    src/app/train/                   Page Entraînement
+    src/app/nutrition/               Page Nutrition
+    src/app/progress/                Page Progression
+    src/app/profile/                 Page Profil
+  api/                 Point de départ backend (README uniquement, non implémenté)
 packages/
   auth/                Helpers partagés pour l'identité Supabase
   config/              Configurations TypeScript, ESLint et Prettier
@@ -58,24 +64,50 @@ supabase/
 docs/                  Guides d'installation, d'architecture et de test
 ```
 
-### `apps/web` : l'application web
+### `apps/web` : le frontend web
 
 C'est le site que les utilisateurs ouvrent dans leur navigateur. Il utilise
-Next.js App Router, qui organise les pages et les endpoints HTTP en fichiers
-et en dossiers.
+Next.js App Router et contient ses pages. Quelques Route Handlers restent
+propres au site pour sa disponibilité, la connexion Supabase et la
+documentation OpenAPI ; ils ne constituent pas le futur backend métier.
 
-- Les fichiers de page affichent les différentes routes du site.
-- Les **Route Handlers** implémentent des endpoints HTTP, comme les
-  vérifications de disponibilité.
-- Les **Server Actions** sont des fonctions côté serveur appelées par
-  l'interface web pour les opérations qui n'ont pas besoin d'être une API HTTP
-  publique.
+- `apps/web/src/lib/api-client.ts` construit les URL backend à partir de
+  `NEXT_PUBLIC_API_BASE_URL`.
+- Les futures opérations produit doivent appeler le service API séparé au
+  lieu d'être implémentées comme Route Handlers métier ou Server Actions dans
+  l'application web.
 - À mesure que le produit grandit, le code des fonctionnalités peut être
   organisé sous `apps/web/src/features/<fonctionnalite>`.
 
+La page d'accueil utilise le bloc shadcn `sidebar-07` comme shell commun de
+l'application. La navigation Dewem se trouve dans
+`apps/web/src/components/app-sidebar.tsx` et les composants shadcn réutilisables
+dans `apps/web/src/components/ui`. Les membres de l'équipe doivent étendre ces
+éléments communs au lieu de créer un shell distinct pour chaque fonctionnalité.
+
+Les cinq sections principales sont de vraies routes Next.js : `/`,
+`/train`, `/nutrition`, `/progress` et `/profile`. Sur ordinateur, elles
+utilisent la barre latérale partagée ; sur mobile, une barre d'onglets est
+affichée en bas. Le bouton de thème alterne entre le mode clair et sombre et
+mémorise le choix.
+
 L'application gère également sa présentation : composants React, styles
-Tailwind et mise en page. Les composants partagés vont dans `packages/ui`
+Tailwind et mise en page. Les utilitaires UI partagés vont dans `packages/ui`
 lorsqu'ils sont réellement réutilisés.
+
+### `apps/api` : le backend séparé
+
+Ce dossier sert de point de départ à l'équipe backend. Pour le moment, il
+contient uniquement un README : aucun serveur API, manifeste de package,
+framework ou environnement d'exécution n'est installé. HonoJS est une option
+possible, mais aucune décision n'a été prise. L'équipe backend pourra choisir
+son framework et initialiser cette application sans abandonner le monorepo.
+
+Le futur backend possédera les endpoints métier HTTP, la validation côté
+serveur, les décisions d'authentification et d'autorisation, ainsi que les
+opérations de données de confiance. Lorsqu'un manifeste et des outils seront
+ajoutés, intégrez ses scripts aux workflows pnpm/Turbo à la racine et
+documentez son démarrage.
 
 ### `packages/` : le code réutilisé par l'application
 
@@ -113,29 +145,31 @@ ni politique Row Level Security.
 Par exemple, lorsqu'une future fonctionnalité enverra un formulaire pour
 enregistrer des données :
 
-1. Le navigateur envoie la requête à un Route Handler ou appelle une Server
-   Action dans `apps/web`.
-2. Le serveur vérifie les données avec un schéma Zod, généralement dans
-   `packages/validators`.
-3. Le serveur identifie l'utilisateur connecté avec les helpers partagés
-   d'authentification et de base de données.
-4. Le serveur vérifie que cet utilisateur est autorisé à effectuer l'opération.
-5. L'opération lit ou écrit les données dans le projet Supabase hébergé.
-6. L'application renvoie un résultat sûr au navigateur.
+1. Le frontend construit une URL avec `getApiUrl()` dans
+   `apps/web/src/lib/api-client.ts` et appelle l'API configurée par
+   `NEXT_PUBLIC_API_BASE_URL`.
+2. L'API valide les données, en utilisant les schémas Zod partagés lorsque
+   c'est pertinent.
+3. L'API identifie l'appelant et vérifie ses autorisations.
+4. L'API lit ou écrit les données du projet Supabase hébergé via une
+   intégration côté serveur.
+5. L'API renvoie une réponse documentée que le frontend peut afficher.
 
-Il s'agit du modèle prévu, pas d'une fonctionnalité déjà développée. Lorsque
-les tables métier seront créées, ajoutez des politiques Row Level Security
-(RLS) dans Supabase comme couche de contrôle d'accès supplémentaire au niveau
-de la base de données.
+Il s'agit du modèle prévu, pas d'une fonctionnalité métier déjà développée.
+Le service API ne pourra pas être démarré tant que l'équipe backend n'aura pas
+choisi une stack et ajouté ses fichiers. Lorsque les tables métier seront
+créées, ajoutez des politiques Row Level Security (RLS) dans Supabase comme
+couche de contrôle d'accès supplémentaire.
 
 ## Supabase hébergé et identifiants
 
-L'application locale de chaque développeur peut se connecter au projet de
-développement Supabase hébergé et partagé par l'équipe. L'URL du projet et la
-clé publique anon/publishable sont configurées dans le fichier
-`apps/web/.env.local` de chaque développeur, ignoré par Git. La production
-devrait utiliser un projet Supabase séparé, dont les valeurs sont définies
-dans les variables d'environnement de la plateforme d'hébergement.
+L'API locale de chaque développeur pourra se connecter au projet de
+développement Supabase hébergé et partagé par l'équipe lorsque l'intégration
+sera implémentée. Pour la fondation web actuelle, l'URL du projet et la clé
+publique anon/publishable sont configurées dans le fichier
+`apps/web/.env.local` de chaque développeur, ignoré par Git ; l'équipe backend
+documentera les futures variables propres à l'API. La production devrait
+utiliser un projet Supabase séparé, configuré dans la plateforme d'hébergement.
 
 La clé publique est conçue pour la configuration du client ; elle ne donne pas
 un accès automatique à toutes les données. Les politiques RLS doivent protéger
@@ -143,17 +177,19 @@ les données applicatives. Ne placez jamais une clé Supabase `service_role` ou
 secrète dans une variable `NEXT_PUBLIC_*`, dans le code navigateur ou dans un
 fichier versionné.
 
-## Pourquoi une seule application plutôt qu'une API séparée ?
+## Pourquoi une application API séparée ?
 
-Next.js peut servir à la fois le site web et ses endpoints backend. Pour le
-périmètre actuel, `apps/web` est plus simple qu'un service API séparé : une
-seule application peut servir les pages, les Route Handlers et les Server
-Actions, tandis que les responsabilités partagées restent dans les packages.
+L'équipe souhaite séparer clairement le frontend web du backend API et leur
+permettre d'être développés par des équipes différentes. Les garder tous deux
+sous `apps/` permet de conserver un monorepo pnpm/Turborepo, tout en laissant
+l'équipe backend choisir le framework, l'environnement d'exécution et le
+déploiement. Le dossier API ne contient volontairement qu'un README en
+attendant ces décisions.
 
-Un backend distinct pourra être envisagé si l'équipe a un besoin concret de
-déploiement, de mise à l'échelle ou d'environnement d'exécution indépendant,
-ou si d'autres clients doivent consommer l'API. Ce n'est pas nécessaire pour
-la fondation actuelle.
+Le frontend lit l'adresse du backend dans `NEXT_PUBLIC_API_BASE_URL`
+(valeur par défaut : `http://localhost:3001`). Lorsque le service sera créé,
+configurez CORS pour autoriser uniquement les origines web nécessaires.
+N'autorisez pas toutes les origines avec des identifiants.
 
 ## Ce qui reste volontairement à développer
 
@@ -161,6 +197,7 @@ La fondation prépare les évolutions futures sans implémenter les fonctionnali
 du produit. Les éléments suivants restent à concevoir et à développer :
 
 - Écrans d'inscription, de connexion et de gestion de compte
+- Framework, implémentation du service API et contrats des endpoints
 - Tables Dewem, politiques et données initiales
 - Tableaux de bord et parcours fitness/coaching
 - Buckets de stockage de fichiers et règles d'accès

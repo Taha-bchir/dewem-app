@@ -9,7 +9,10 @@ les fonctionnalités du produit ne sont volontairement pas encore développées.
 - **Espace de travail :** pnpm + Turborepo
 - **Web :** Next.js App Router, React, TypeScript
 - **Fondation UI :** Tailwind CSS et configuration compatible avec shadcn/ui
-- **Backend :** Route Handlers et Server Actions de Next.js
+- **Navigation et thème :** barre latérale desktop, navigation mobile en bas
+  et bouton persistant pour le mode clair/sombre
+- **Backend API :** service séparé prévu dans `apps/api` (framework pas encore choisi)
+- **Backend-for-Frontend web :** Route Handlers Next.js pour les endpoints propres au site
 - **Données et identité :** Supabase (PostgreSQL, Auth et Storage si nécessaire)
 - **Validation :** Zod
 - **Qualité :** ESLint, Prettier, TypeScript strict
@@ -18,7 +21,14 @@ les fonctionnalités du produit ne sont volontairement pas encore développées.
 
 ```text
 apps/
-  web/                 Application Next.js et futures fonctionnalités
+  web/                 Frontend Next.js et endpoints propres au site
+    src/components/app-sidebar.tsx  Shell partagé avec barre latérale
+    src/components/ui/              Composants shadcn/ui partagés
+    src/app/train/                   Page Entraînement
+    src/app/nutrition/               Page Nutrition
+    src/app/progress/                Page Progression
+    src/app/profile/                 Page Profil
+  api/                 Dossier réservé au backend (README uniquement pour le moment)
 packages/
   auth/                Helpers partagés de session et d'autorisation Supabase
   config/              Configurations partagées TypeScript, ESLint et Prettier
@@ -51,11 +61,13 @@ Installez les dépendances depuis la racine du dépôt :
 pnpm install
 ```
 
-Copiez `apps/web/.env.example` vers `apps/web/.env.local`, puis renseignez
-l'URL du projet Supabase hébergé et sa clé publique anon/publishable. Ces
-valeurs peuvent être utilisées côté navigateur et ne sont pas des identifiants
-de service-role. L'application se connecte directement au projet Supabase
-hébergé de l'équipe ; aucun Supabase local ni Docker n'est utilisé.
+Copiez `apps/web/.env.example` vers `apps/web/.env.local`. Configurez
+`NEXT_PUBLIC_API_BASE_URL` avec l'adresse du backend (par défaut
+`http://localhost:3001`) et, si nécessaire, renseignez l'URL Supabase hébergée
+et sa clé publique anon/publishable. Ces valeurs Supabase peuvent être
+utilisées côté navigateur et ne sont pas des identifiants service-role. Le
+service API n'est pas encore implémenté ; le shell frontend peut fonctionner
+sans lui. Supabase est hébergé : aucun service local ni Docker n'est utilisé.
 
 Démarrez l'application web :
 
@@ -66,19 +78,25 @@ pnpm dev
 L'application est disponible à l'adresse
 [http://localhost:3000](http://localhost:3000).
 
+La page d'accueil utilise le shell partagé shadcn `sidebar-07` comme base de
+travail frontend. Étendez la barre latérale et sa navigation existantes au
+lieu de créer un shell différent pour chaque fonctionnalité.
+
 Les nouveaux membres de l'équipe peuvent commencer par le
 [guide d'installation](docs/SETUP.fr.md), puis consulter le
 [guide d'architecture](docs/ARCHITECTURE-GUIDE.fr.md) et le
 [guide de test](docs/TESTING-GUIDE.fr.md).
 
-La documentation interactive de l'API est disponible à
+La documentation interactive des endpoints système du site est disponible à
 [http://localhost:3000/api-docs](http://localhost:3000/api-docs), et le
 document OpenAPI 3.0 à
 [http://localhost:3000/api/openapi.json](http://localhost:3000/api/openapi.json).
-L'API contient un endpoint de disponibilité (`/api/health`) et un endpoint de
-vérification de la connexion Supabase hébergée (`/api/health/supabase`).
-Ajoutez les nouvelles opérations au document OpenAPI à mesure que les Route
-Handlers sont créés ou modifiés.
+Le document présente les endpoints système du site (`/api/health` et
+`/api/health/supabase`), pas le backend API séparé. L'adresse de ce backend
+est configurée avec `NEXT_PUBLIC_API_BASE_URL` ; utilisez `getApiUrl()` dans
+`apps/web/src/lib/api-client.ts` pour construire les futures requêtes du
+frontend. L'équipe backend peut choisir son framework et initialiser
+`apps/api` indépendamment.
 
 ## Commandes de l'espace de travail
 
@@ -103,8 +121,8 @@ Aucune clé service-role n'est nécessaire pour cette fondation.
 ## Périmètre et prochaines étapes
 
 Ce dépôt contient une structure d'application et des bases d'intégration
-partagées, et non les fonctionnalités métier de Dewem. Les tables
-spécifiques au produit, les politiques, les données initiales, les écrans
+partagées, et non les fonctionnalités métier de Dewem. Le service API séparé,
+les tables spécifiques au produit, les politiques, les données initiales, les écrans
 d'authentification, les tableaux de bord et les fonctionnalités PWA sont
 volontairement reportés. Consultez le
 [guide d'architecture](docs/ARCHITECTURE-GUIDE.fr.md) et le

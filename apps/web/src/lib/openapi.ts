@@ -1,4 +1,5 @@
 import type { OpenAPIV3 } from 'openapi-types';
+import { getApiBaseUrl } from './api-client';
 
 export const openApiDocument: OpenAPIV3.Document = {
   openapi: '3.0.3',
@@ -8,11 +9,14 @@ export const openApiDocument: OpenAPIV3.Document = {
     description:
       'HTTP API for Dewem. Product endpoints will be documented here as they are introduced.',
   },
-  servers: [{ url: '/', description: 'Current Dewem deployment' }],
+  servers: [
+    { url: getApiBaseUrl(), description: 'Configured Dewem backend API' },
+  ],
   tags: [{ name: 'System', description: 'Service status endpoints' }],
   paths: {
     '/api/health': {
       get: {
+        servers: [{ url: '/', description: 'Dewem web application' }],
         operationId: 'getHealth',
         summary: 'Check service availability',
         description:
@@ -38,6 +42,7 @@ export const openApiDocument: OpenAPIV3.Document = {
     },
     '/api/health/supabase': {
       get: {
+        servers: [{ url: '/', description: 'Dewem web application' }],
         operationId: 'getSupabaseHealth',
         summary: 'Check Supabase connectivity',
         description:

@@ -7,7 +7,10 @@ Dewem is a mobile-first fitness and coaching product concept. This repository pr
 - **Workspace:** pnpm + Turborepo
 - **Web:** Next.js App Router, React, TypeScript
 - **UI foundation:** Tailwind CSS and shadcn/ui-compatible configuration
-- **Backend:** Next.js Route Handlers and Server Actions
+- **Navigation and theme:** Shared desktop sidebar, mobile bottom navigation,
+  and persistent light/dark mode toggle
+- **API backend:** A separate service planned under `apps/api` (framework not selected yet)
+- **Web backend-for-frontend:** Next.js Route Handlers for web-specific endpoints
 - **Data and identity:** Supabase (PostgreSQL, Auth, and Storage when needed)
 - **Validation:** Zod
 - **Quality:** ESLint, Prettier, strict TypeScript
@@ -16,7 +19,14 @@ Dewem is a mobile-first fitness and coaching product concept. This repository pr
 
 ```text
 apps/
-  web/                 Next.js application and future feature-based routes
+  web/                 Next.js frontend and web-specific endpoints
+    src/components/app-sidebar.tsx  Shared sidebar-based application shell
+    src/components/ui/              Shared shadcn/ui building blocks
+    src/app/train/                   Training page
+    src/app/nutrition/               Nutrition page
+    src/app/progress/                Progress page
+    src/app/profile/                 Profile page
+  api/                 Reserved backend-service handoff; README only for now
 packages/
   auth/                Shared Supabase session and authorization helpers
   config/              Shared TypeScript, ESLint, and Prettier configuration
@@ -27,9 +37,9 @@ packages/
 supabase/
   migrations/          Versioned SQL changes for the hosted project
 docs/
-  ARCHITECTURE.md      System boundaries, data flow, and extension strategy
-  DATABASE.md         Supabase and migration workflow
-  DEVELOPMENT.md      Local development and contribution conventions
+  ARCHITECTURE-GUIDE.md Beginner-friendly architecture guide
+  SETUP.md             Team onboarding and environment setup
+  TESTING-GUIDE.md     Manual and automated app testing after setup
 ```
 
 The existing visual mockups and preview are preserved separately in the sibling `HTML Tmeplate` directory and are not part of this workspace.
@@ -48,7 +58,7 @@ Install workspace dependencies from the repository root:
 pnpm install
 ```
 
-Copy `apps/web/.env.example` to `apps/web/.env.local` and set the hosted Supabase project URL and public anon/publishable key. These browser-safe values are not service-role credentials. The app connects directly to the team's hosted Supabase project; no local Supabase stack or Docker is used.
+Copy `apps/web/.env.example` to `apps/web/.env.local`. Set `NEXT_PUBLIC_API_BASE_URL` to the backend URL (defaults to `http://localhost:3001`) and, when needed, set the hosted Supabase project URL and public anon/publishable key. These browser-safe Supabase values are not service-role credentials. The API service has not been implemented yet; the frontend shell can run without it. Supabase is hosted; no local stack or Docker is used.
 
 Start the web application:
 
@@ -58,11 +68,13 @@ pnpm dev
 
 The web app is available at [http://localhost:3000](http://localhost:3000).
 
-For the complete console-by-console startup and manual test checklist, see [docs/MANUAL-TESTING.md](docs/MANUAL-TESTING.md).
+New team members should start with the [team setup guide](docs/SETUP.md), then use the [beginner-friendly architecture guide](docs/ARCHITECTURE-GUIDE.md) and [app testing guide](docs/TESTING-GUIDE.md).
 
-New team members should start with the [team setup guide](docs/SETUP.md).
+The web app's system documentation is available at [http://localhost:3000/api-docs](http://localhost:3000/api-docs), with its OpenAPI document at [http://localhost:3000/api/openapi.json](http://localhost:3000/api/openapi.json). These web health routes are not the separate business API. The frontend API base URL is configured with `NEXT_PUBLIC_API_BASE_URL`; use `getApiUrl()` from `apps/web/src/lib/api-client.ts` when adding frontend requests. The backend team can select its framework and initialize `apps/api` independently.
 
-Interactive API documentation is available at [http://localhost:3000/api-docs](http://localhost:3000/api-docs), with the OpenAPI 3.0 document at [http://localhost:3000/api/openapi.json](http://localhost:3000/api/openapi.json). The API includes a liveness endpoint at `/api/health` and a hosted Supabase connectivity check at `/api/health/supabase`; add operations to the OpenAPI document as Route Handlers are introduced.
+The home page uses the shared shadcn `sidebar-07` shell as the starting
+workspace for frontend development. Extend the existing sidebar and navigation
+instead of creating a separate app shell for each feature.
 
 ## Workspace commands
 
@@ -81,4 +93,4 @@ The web app currently needs only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUP
 
 ## Scope and next steps
 
-This repository contains an application shell and shared integration foundations, not Dewem's business features. Business-specific tables, policies, seed data, authentication screens, dashboards, and PWA functionality are intentionally postponed. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) before extending the workspace.
+This repository contains an application shell and shared integration foundations, not Dewem's business features. The separate API service, business-specific tables, policies, seed data, authentication screens, dashboards, and PWA functionality are intentionally postponed. See [docs/ARCHITECTURE-GUIDE.md](docs/ARCHITECTURE-GUIDE.md), [docs/SETUP.md](docs/SETUP.md), and [docs/TESTING-GUIDE.md](docs/TESTING-GUIDE.md) before extending the workspace.

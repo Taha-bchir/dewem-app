@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
+import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Dewem',
-  description: 'Dewem application foundation',
+  title: {
+    default: 'Dewem',
+    template: '%s | Dewem',
+  },
+  description: 'Dewem training and coaching workspace',
 };
 
 export default function RootLayout({
@@ -12,9 +16,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="bg-dewem-background text-dewem-ink min-h-screen font-sans antialiased">
-        {children}
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-background text-foreground min-h-screen font-sans antialiased">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem={false}
+        >
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

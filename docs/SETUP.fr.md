@@ -8,10 +8,12 @@ Docker et une installation locale de Supabase ne sont pas nécessaires.
 ## Ce que vous allez installer
 
 Dewem est un monorepo pnpm/Turborepo. L'application web actuelle se trouve
-dans `apps/web` et utilise Next.js App Router. L'application utilise les Route
-Handlers et Server Actions de Next.js pour le code côté serveur ; le code
-partagé se trouve dans `packages/`. Supabase est le service hébergé prévu pour
-la base de données, l'authentification et le futur stockage de fichiers.
+dans `apps/web` et utilise Next.js App Router. Un backend séparé est réservé
+dans `apps/api` ; ce dossier contient uniquement un README et le service
+n'est pas encore exécutable. Le framework backend n'a pas encore été choisi.
+Le code partagé se trouve dans `packages/`. Supabase est le service hébergé
+prévu pour la base de données, l'authentification et le futur stockage de
+fichiers.
 
 Ce dépôt est une fondation, pas un produit terminé. Il ne contient pas encore
 d'écrans de connexion, de tables métier Dewem, de tableaux de bord, de
@@ -134,6 +136,7 @@ Remplacez les valeurs d'exemple par celles du projet de développement hébergé
 de l'équipe :
 
 ```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-public-anon-or-publishable-key
 ```
@@ -141,7 +144,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-public-anon-or-publishable-key
 Enregistrez le fichier. N'ajoutez pas de guillemets sauf si la valeur
 elle-même en a besoin. Le nom de variable reste
 `NEXT_PUBLIC_SUPABASE_ANON_KEY`, que le tableau de bord fournisse une clé anon
-ou publishable.
+ou publishable. `NEXT_PUBLIC_API_BASE_URL` est l'origine publique du futur
+backend ; l'adresse locale par défaut est `http://localhost:3001`. Le shell web
+peut démarrer sans service API. Aucun endpoint métier n'existe tant que
+l'équipe backend n'a pas initialisé `apps/api`.
 
 Le `.gitignore` à la racine exclut `.env.local`. Gardez vos vraies valeurs dans
 ce fichier local ; ne remplacez pas les valeurs d'exemple dans
@@ -156,10 +162,12 @@ d'environnement de la plateforme d'hébergement :
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_API_BASE_URL`
 
 Utilisez les valeurs du projet de développement pour les déploiements de
 développement ou de prévisualisation, et celles du projet de production séparé
-pour la production. Redéployez après toute modification des variables afin
+pour la production. Configurez l'URL de base de l'API selon l'environnement
+backend correspondant. Redéployez après toute modification des variables afin
 que l'application les prenne en compte. N'ajoutez jamais de clé service-role
 ou secrète sous un nom `NEXT_PUBLIC_*`.
 
@@ -175,6 +183,8 @@ Laissez ce terminal ouvert pendant que vous utilisez l'application. La
 commande de l'espace de travail prépare les fichiers de Swagger UI avant de
 démarrer Next.js ; utilisez cette commande au lieu d'exécuter directement
 `next dev`.
+Le service API séparé n'est pas encore implémenté ; aucun serveur n'est donc
+attendu sur le port 3001.
 
 Ouvrez ces adresses dans votre navigateur :
 
@@ -283,12 +293,22 @@ Lorsque le schéma sera développé :
 
 N'effectuez pas de modifications non documentées uniquement dans le tableau
 de bord. Gardez les changements SQL relus et protégez les données applicatives
-avec des politiques RLS appropriées.
+avec des politiques RLS appropriées. Le rôle du backend est décrit dans
+[apps/api/README.md](../apps/api/README.md).
 
 ## 8. Plan du dépôt et emplacement des modifications
 
 ```text
-apps/web/                 Application Next.js, routes et fonctionnalités
+apps/web/                 Frontend Next.js et endpoints propres au site
+apps/web/src/app/page.tsx Shell Dewem partagé basé sur shadcn sidebar-07
+apps/web/src/app/train/ Page Entraînement
+apps/web/src/app/nutrition/ Page Nutrition
+apps/web/src/app/progress/ Page Progression
+apps/web/src/app/profile/ Page Profil
+apps/web/src/components/app-sidebar.tsx  Barre latérale et navigation partagées
+apps/web/src/components/workspace-shell.tsx Shell responsive et thème partagés
+apps/web/src/components/ui/ Composants shadcn/ui utilisés par le site
+apps/api/                 Point de départ backend ; README uniquement pour l'instant
 packages/auth/            Helpers partagés d'identité et de session Supabase
 packages/config/          Configurations TypeScript, ESLint et Prettier
 packages/database/        Clients Supabase et types de base de données
@@ -299,21 +319,35 @@ supabase/migrations/      Changements SQL relus pour le projet hébergé
 docs/                     Guides d'architecture, d'installation et d'équipe
 ```
 
-- **Pages et endpoints HTTP :** `apps/web/src/app`. Gardez les fichiers de
-  route ciblés ; utilisez les Route Handlers pour les API HTTP et les Server
-  Actions pour les mutations déclenchées par l'interface.
+- **Pages et endpoints propres au site :** `apps/web/src/app`. Limitez ces
+  routes à l'affichage, la santé du site et la documentation web.
+- **API métier :** `apps/api`. Le service n'est pas encore implémenté ;
+  l'équipe backend documentera son framework et ses commandes dans
+  `apps/api/README.md`.
 - **Code métier :** à mesure que les fonctionnalités grandissent, organisez
   le code associé sous `apps/web/src/features/<fonctionnalite>`.
 - **Interface partagée :** `packages/ui`. Gardez les écrans propres à une
   fonctionnalité dans l'application tant qu'ils ne sont pas réutilisés.
+- **Shell web et composants shadcn :** étendez la barre latérale partagée dans
+  `apps/web/src/components/app-sidebar.tsx` ; les composants générés se
+  trouvent dans `apps/web/src/components/ui`. Pour ajouter un composant shadcn,
+  exécutez `npx shadcn@latest add <component>` depuis `apps/web`. Ne créez pas
+  une navigation distincte pour chaque fonctionnalité.
+- **Pages principales :** `/`, `/train`, `/nutrition`, `/progress` et
+  `/profile`. Le shell partagé fournit une barre latérale sur ordinateur, des
+  onglets en bas sur mobile et un bouton de thème clair/sombre persistant.
 - **Clients et types Supabase :** `packages/database`.
 - **Helpers d'authentification :** `packages/auth`. L'identité ne remplace
   pas les vérifications d'autorisation sur les ressources.
 - **Validation réutilisable :** `packages/validators` ; gardez les schémas
   ponctuels près de leur fonctionnalité.
-- **Documentation de l'API HTTP :** mettez à jour
-  `apps/web/src/lib/openapi.ts` lorsque vous ajoutez ou modifiez un Route
-  Handler. Swagger est disponible sur `/api-docs`.
+- **Requêtes frontend vers l'API :** utilisez `getApiUrl()` dans
+  `apps/web/src/lib/api-client.ts` pour utiliser `NEXT_PUBLIC_API_BASE_URL`.
+  Cette configuration définit l'origine de l'API ; aucun endpoint métier
+  n'existe encore.
+- **Documentation système du site :** les endpoints de santé web et leur
+  document OpenAPI sont servis par `apps/web`. Définissez le contrat OpenAPI
+  métier avec l'équipe backend.
 - **Changements de base de données :** suivez le workflow de migration de
   l'étape 7 et les consignes dans
   [supabase/migrations/README.fr.md](../supabase/migrations/README.fr.md).

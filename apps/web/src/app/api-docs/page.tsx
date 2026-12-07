@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SwaggerUi } from '@/components/openapi/swagger-ui';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export const metadata: Metadata = {
   title: 'API Documentation | Dewem',
@@ -22,12 +23,15 @@ export default function ApiDocsPage() {
               Dewem
             </span>
           </a>
-          <a
-            className="text-dewem-muted hover:text-dewem-teal focus-visible:outline-dewem-teal text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-4"
-            href="/"
-          >
-            Back to home
-          </a>
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <a
+              className="text-dewem-muted hover:text-dewem-teal focus-visible:outline-dewem-teal text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-4"
+              href="/"
+            >
+              Back to home
+            </a>
+          </div>
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-2 py-6 sm:px-8 sm:py-10">

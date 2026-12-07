@@ -1,0 +1,15 @@
+\contentsline {section}{\numberline {1}Product vision and scope}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Planning assumptions}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Release boundary}{2}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Prioritization and working agreements}{2}{section.2}%
+\contentsline {section}{\numberline {3}Sprint 1 --- Foundation, identity, and profile}{3}{section.3}%
+\contentsline {section}{\numberline {4}Sprint 2 --- Exercise discovery and workout logging}{3}{section.4}%
+\contentsline {section}{\numberline {5}Sprint 3 --- Nutrition and progress tracking}{4}{section.5}%
+\contentsline {section}{\numberline {6}Sprint 4 --- AI coach and human coaching}{5}{section.6}%
+\contentsline {section}{\numberline {7}Sprint 5 --- Plans, hardening, and release}{5}{section.7}%
+\contentsline {section}{\numberline {8}Product backlog summary}{6}{section.8}%
+\contentsline {section}{\numberline {9}Dependencies, risks, and follow-up}{7}{section.9}%
+\contentsline {subsection}{\numberline {9.1}Key dependencies}{7}{subsection.9.1}%
+\contentsline {subsection}{\numberline {9.2}Risks and mitigations}{7}{subsection.9.2}%
+\contentsline {subsection}{\numberline {9.3}Suggested post-release backlog}{8}{subsection.9.3}%
+\contentsline {section}{\numberline {10}Release acceptance}{8}{section.10}%

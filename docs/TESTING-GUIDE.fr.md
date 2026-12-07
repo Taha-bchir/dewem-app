@@ -7,7 +7,9 @@ dépôt.
 
 Il s'agit de vérifier la fondation, et non les fonctionnalités métier de
 Dewem. Il n'y a pas encore d'écrans de connexion, de tables métier Dewem
-ni de parcours fitness.
+ni de routes API métier ou de parcours fitness. `apps/api` contient
+uniquement un README et ne peut pas être démarré ; le framework backend n'a pas
+encore été choisi.
 
 ## Avant de commencer
 
@@ -18,6 +20,9 @@ Vérifiez que vous avez :
   hébergée.
 - Ajouté dans ce fichier l'URL du projet de développement hébergé de l'équipe
   et sa clé publique anon/publishable, si vous testez Supabase.
+- Conservé `NEXT_PUBLIC_API_BASE_URL` à sa valeur par défaut
+  (`http://localhost:3001`) ou configuré l'origine backend de votre
+  environnement.
 - Ouvert PowerShell à la racine du dépôt.
 
 Docker, une base de données locale et la CLI Supabase ne sont pas nécessaires.
@@ -37,6 +42,7 @@ prêt, puis ouvrez l'adresse locale affichée (généralement
 La commande `pnpm dev` prépare les fichiers de Swagger UI avant de démarrer
 Next.js. Utilisez cette commande de l'espace de travail plutôt que
 `next dev` directement.
+Cette commande démarre uniquement le site web, pas le futur service API.
 
 ## Test 2 : vérifier le site dans le navigateur
 
@@ -96,6 +102,10 @@ disponibilité. Pour tester une route depuis Swagger, développez son opération
 `GET`, choisissez **Try it out**, puis **Execute**. L'endpoint de disponibilité
 de l'application devrait renvoyer HTTP `200` et `{"status":"ok"}`.
 
+Les routes système présentées dans Swagger appartiennent au site web. Le
+backend métier séparé n'est pas encore implémenté ; ce guide n'envoie donc
+aucune requête à `localhost:3001` et ne teste aucun endpoint métier.
+
 ## Test 5 : vérifier la connexion Supabase hébergée
 
 Ce test nécessite des valeurs valides du projet hébergé dans
@@ -123,11 +133,11 @@ correspondent exactement à ceux de `apps/web/.env.example`, remplacez les
 valeurs fictives par celles du projet de développement, enregistrez le fichier
 et redémarrez `pnpm dev`.
 
-Cette route vérifie que l'endpoint de santé du service Auth Supabase répond.
+Cette route web vérifie que l'endpoint de santé Auth Supabase configuré répond.
 Elle ne vérifie pas qu'une requête à la base de données fonctionne, que les
 autorisations des utilisateurs sont correctes ou que les politiques RLS sont
-valables. Cela nécessite des schémas et des tests propres aux fonctionnalités,
-qui ne font pas partie de la fondation actuelle.
+valables. Cela nécessitera l'intégration backend, des schémas et des tests
+propres aux fonctionnalités, qui ne font pas partie de cette fondation.
 
 ## Test 6 : exécuter les contrôles automatisés du projet
 
@@ -182,6 +192,7 @@ Utilisez alors `http://localhost:3100`.
 | La route Supabase signale une configuration manquante | Vérifiez les deux variables dans `apps/web/.env.local`, enregistrez et redémarrez Next.js.                   |
 | `pnpm build` échoue alors que `pnpm dev` est lancé    | Arrêtez le serveur de développement avec Ctrl+C, puis relancez le build.                                     |
 | Le port 3000 est déjà utilisé                         | Utilisez l'autre adresse affichée par Next.js ou démarrez la production sur un autre port.                   |
+| Rien n'écoute sur le port 3001                        | C'est attendu : le service API n'a pas encore été initialisé.                                                |
 | Un autre test échoue                                  | Conservez le premier message d'erreur complet pour aider l'équipe à diagnostiquer le problème.               |
 
 ## Arrêter l'application
