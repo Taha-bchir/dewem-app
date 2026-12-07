@@ -12,7 +12,11 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:status": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts status",
+    "db:migrate": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts migrate",
+    "db:migrate:dry-run": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts migrate --dry-run",
+    "db:test": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -25,6 +29,7 @@
   },
   "devDependencies": {
     "@dewem/config": "workspace:*",
-    "@types/node": "^24.10.1"
+    "@types/node": "^24.10.1",
+    "tsx": "^4.23.15"
   }
 }

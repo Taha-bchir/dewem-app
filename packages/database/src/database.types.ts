@@ -1,3 +1,5 @@
+// Maintained by hand to match supabase/migrations. Update it in the same change as a migration.
+
 export type Json =
   | string
   | number
@@ -8,10 +10,117 @@ export type Json =
 
 export type Database = {
   public: {
-    Tables: Record<string, never>;
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          display_name: string | null;
+          status: Database['public']['Enums']['account_status'];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          display_name?: string | null;
+          status?: Database['public']['Enums']['account_status'];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          display_name?: string | null;
+          status?: Database['public']['Enums']['account_status'];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      user_roles: {
+        Row: {
+          user_id: string;
+          role: Database['public']['Enums']['app_role'];
+          granted_by: string | null;
+          granted_at: string;
+        };
+        Insert: {
+          user_id: string;
+          role: Database['public']['Enums']['app_role'];
+          granted_by?: string | null;
+          granted_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          role?: Database['public']['Enums']['app_role'];
+          granted_by?: string | null;
+          granted_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_roles_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_roles_granted_by_fkey';
+            columns: ['granted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_role_events: {
+        Row: {
+          id: number;
+          user_id: string;
+          role: Database['public']['Enums']['app_role'];
+          action: 'granted' | 'revoked';
+          actor_id: string | null;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: never;
+          user_id: string;
+          role: Database['public']['Enums']['app_role'];
+          action: 'granted' | 'revoked';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Update: {
+          id?: never;
+          user_id?: string;
+          role?: Database['public']['Enums']['app_role'];
+          action?: 'granted' | 'revoked';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Relationships: [];
+      };
+    };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
+    Functions: {
+      has_role: {
+        Args: { required_role: Database['public']['Enums']['app_role'] };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      app_role: 'member' | 'coach' | 'admin';
+      account_status: 'active' | 'suspended';
+    };
     CompositeTypes: Record<string, never>;
   };
 };
+
+type PublicSchema = Database['public'];
+
+export type Tables<T extends keyof PublicSchema['Tables']> =
+  PublicSchema['Tables'][T]['Row'];
+export type TablesInsert<T extends keyof PublicSchema['Tables']> =
+  PublicSchema['Tables'][T]['Insert'];
+export type TablesUpdate<T extends keyof PublicSchema['Tables']> =
+  PublicSchema['Tables'][T]['Update'];
+export type Enums<T extends keyof PublicSchema['Enums']> =
+  PublicSchema['Enums'][T];

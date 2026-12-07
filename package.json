@@ -13,7 +13,11 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "db:status": "pnpm --filter @dewem/database db:status",
+    "db:migrate": "pnpm --filter @dewem/database db:migrate",
+    "db:migrate:dry-run": "pnpm --filter @dewem/database db:migrate:dry-run",
+    "db:test": "pnpm --filter @dewem/database db:test"
   },
   "devDependencies": {
     "@dewem/config": "workspace:*",
