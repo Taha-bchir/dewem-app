@@ -6,3 +6,7 @@
 ### Health check
 GET {{baseUrl}}/health
 Accept: application/json
+
+### Database health check (200 when Postgres answers, 503 otherwise)
+GET {{baseUrl}}/health/db
+Accept: application/json
