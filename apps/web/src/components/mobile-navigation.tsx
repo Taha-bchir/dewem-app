@@ -3,22 +3,25 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { workspaceNavigation } from '@/lib/workspace-navigation';
+import { useAccountRole } from '@/features/authorization/account-role-provider';
+import { getVisibleWorkspaceNavigation } from '@/lib/workspace-navigation';
 
 export function MobileNavigation() {
   const pathname = usePathname();
+  const { roles } = useAccountRole();
+  const navigation = getVisibleWorkspaceNavigation(roles);
 
   return (
     <nav
       aria-label="Main navigation"
       className="bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 bottom-0 z-40 border-t px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-8px_24px_-20px_var(--foreground)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {workspaceNavigation.map(({ href, icon: Icon, label }) => {
+      <ul className="mx-auto flex max-w-xl">
+        {navigation.map(({ href, icon: Icon, label }) => {
           const isActive = pathname === href;
 
           return (
-            <li key={href}>
+            <li key={href} className="flex-1">
               <Link
                 href={href}
                 aria-current={isActive ? 'page' : undefined}

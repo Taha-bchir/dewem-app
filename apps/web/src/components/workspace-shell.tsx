@@ -17,15 +17,21 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
+import {
+  getRoleLabel,
+  useAccountRole,
+} from '@/features/authorization/account-role-provider';
 import { workspaceNavigation } from '@/lib/workspace-navigation';
 
 export function WorkspaceShell({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
+  const { status, roles, error, refresh } = useAccountRole();
   const currentPage = workspaceNavigation.find(
     (item) => item.href === pathname,
   );
+  const roleLabel = roles.map(getRoleLabel).join(', ');
 
   return (
     <SidebarProvider>
@@ -51,7 +57,24 @@ export function WorkspaceShell({
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            {status === 'authenticated' && (
+              <span className="bg-muted text-muted-foreground rounded-full px-3 py-1.5 text-xs font-medium">
+                {roleLabel || 'Role unavailable'}
+              </span>
+            )}
+            {status === 'error' && (
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                title={error}
+                className="text-destructive text-xs font-medium"
+              >
+                Couldn&apos;t verify role · Retry
+              </button>
+            )}
+            <ThemeToggle />
+          </div>
         </header>
         <div className="min-h-0 flex-1 pb-20 md:pb-0">{children}</div>
       </SidebarInset>
