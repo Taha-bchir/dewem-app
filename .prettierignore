@@ -5,3 +5,6 @@
 **/dist/**
 **/out/**
 apps/web/public/swagger-ui/**
+pnpm-lock.yaml
+.github/modernize/.runtime/
+**/*_ExportBlock-*/
