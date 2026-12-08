@@ -1,0 +1,57 @@
+# Example auth requests for the REST Client extension (VS Code) or a JetBrains IDE.
+# Needs SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in apps/api/.env. Cookies set by one
+# request are sent with the next, as a browser would.
+
+@api = http://localhost:8787
+
+### Create an account (signs in at once, unless email confirmation is on)
+POST {{api}}/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "alex@example.com",
+  "password": "correct horse battery",
+  "displayName": "Alex"
+}
+
+### Verify the email with the token_hash from the link
+POST {{api}}/v1/auth/verify-email
+Content-Type: application/json
+
+{ "tokenHash": "paste-token-hash-here" }
+
+### Sign in
+POST {{api}}/v1/auth/sign-in
+Content-Type: application/json
+
+{ "email": "alex@example.com", "password": "correct horse battery" }
+
+### Who is signed in?
+GET {{api}}/v1/auth/session
+
+### My profile and roles
+GET {{api}}/v1/me/profile
+
+### Change my display name (null clears it)
+PATCH {{api}}/v1/me/profile
+Content-Type: application/json
+
+{ "displayName": "Alex B" }
+
+### Refresh the session
+POST {{api}}/v1/auth/refresh
+
+### Email a password reset link
+POST {{api}}/v1/auth/password/forgot
+Content-Type: application/json
+
+{ "email": "alex@example.com" }
+
+### Set a new password with the token_hash from the reset link
+POST {{api}}/v1/auth/password/reset
+Content-Type: application/json
+
+{ "tokenHash": "paste-token-hash-here", "password": "a brand new password" }
+
+### Sign out (add ?everywhere=true to end every session)
+POST {{api}}/v1/auth/sign-out

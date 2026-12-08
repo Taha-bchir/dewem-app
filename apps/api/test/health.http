@@ -1,0 +1,16 @@
+# Requests for the VS Code REST Client / JetBrains HTTP Client.
+# Start the server first: pnpm dev:api
+
+@baseUrl = http://localhost:8787
+
+### Health check
+GET {{baseUrl}}/health
+Accept: application/json
+
+### Database health check (200 when Postgres answers, 503 otherwise)
+GET {{baseUrl}}/health/db
+Accept: application/json
+
+### Unknown route (404 in the standard error format)
+GET {{baseUrl}}/does-not-exist
+Accept: application/json

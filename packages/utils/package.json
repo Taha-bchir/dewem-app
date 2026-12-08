@@ -8,9 +8,11 @@
   },
   "scripts": {
     "lint": "eslint .",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@dewem/config": "workspace:*"
+    "@dewem/config": "workspace:*",
+    "vitest": "^5.1.2"
   }
 }

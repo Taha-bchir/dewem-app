@@ -7,15 +7,21 @@
     ".": "./src/index.ts",
     "./browser": "./src/browser.ts",
     "./server": "./src/server.ts",
+    "./postgres": "./src/postgres.ts",
     "./types": "./src/database.types.ts"
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:status": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts status",
+    "db:migrate": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts migrate",
+    "db:migrate:dry-run": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts migrate --dry-run",
+    "db:test": "tsx --env-file-if-exists=../../apps/api/.env scripts/db.ts test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "postgres": "^4.2.0",
     "server-only": "^0.0.1"
   },
   "peerDependencies": {
@@ -23,6 +29,7 @@
   },
   "devDependencies": {
     "@dewem/config": "workspace:*",
-    "@types/node": "^24.10.1"
+    "@types/node": "^24.10.1",
+    "tsx": "^4.23.15"
   }
 }

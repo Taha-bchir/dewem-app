@@ -1,0 +1,32 @@
+{
+  "name": "@dewem/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "tsup",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dewem/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "jose": "^6.3.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@dewem/database": "workspace:*",
+    "@dewem/utils": "workspace:*",
+    "@dewem/validators": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  }
+}

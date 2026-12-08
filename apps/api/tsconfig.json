@@ -1,0 +1,8 @@
+{
+  "extends": "@dewem/config/typescript/base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "tsup.config.ts"]
+}

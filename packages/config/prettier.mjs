@@ -1,7 +1,6 @@
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
   semi: true,
   singleQuote: true,
-  endOfLine: 'auto',
+  endOfLine: 'lf',
   plugins: ['prettier-plugin-tailwindcss'],
 };
