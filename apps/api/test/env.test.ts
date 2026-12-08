@@ -7,6 +7,8 @@ const productionEnv = {
   DATABASE_URL: 'postgres://user:secret@db.example.com:6543/postgres',
   SUPABASE_URL: 'https://project.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_example',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
+  WEB_APP_URL: 'https://app.example.com',
 };
 
 describe('loadEnv', () => {
@@ -29,7 +31,7 @@ describe('loadEnv', () => {
 
   it('lists every credential missing in production', () => {
     expect(() => loadEnv({ APP_ENV: 'production' })).toThrow(
-      /DATABASE_URL[\s\S]*SUPABASE_URL[\s\S]*SUPABASE_SECRET_KEY/,
+      /DATABASE_URL[\s\S]*SUPABASE_URL[\s\S]*SUPABASE_SECRET_KEY[\s\S]*SUPABASE_PUBLISHABLE_KEY[\s\S]*WEB_APP_URL/,
     );
   });
 

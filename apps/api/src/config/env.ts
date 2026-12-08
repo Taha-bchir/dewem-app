@@ -22,7 +22,12 @@ const REQUIRED_IN_PRODUCTION = [
   'DATABASE_URL',
   'SUPABASE_URL',
   'SUPABASE_SECRET_KEY',
+  'SUPABASE_PUBLISHABLE_KEY',
+  'WEB_APP_URL',
 ] as const;
+
+/** Where the web app runs locally. Used when WEB_APP_URL is not set outside production. */
+export const DEFAULT_WEB_APP_URL = 'http://localhost:3000';
 
 const envSchema = z
   .object({
@@ -31,6 +36,10 @@ const envSchema = z
     DATABASE_URL: optional(z.url()),
     SUPABASE_URL: optional(z.url()),
     SUPABASE_SECRET_KEY: optional(z.string()),
+    // Used to call Supabase Auth (sign-up, sign-in, password recovery) on the user's behalf.
+    SUPABASE_PUBLISHABLE_KEY: optional(z.string()),
+    // The web app's address: the only origin allowed by CORS, and the base of email links.
+    WEB_APP_URL: optional(z.url()),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== 'production') return;

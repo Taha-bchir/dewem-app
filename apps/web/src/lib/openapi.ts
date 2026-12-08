@@ -1,6 +1,15 @@
 import type { OpenAPIV3 } from 'openapi-types';
 import { ERROR_CODES, ERROR_DEFINITIONS } from '@dewem/utils';
 import { getApiBaseUrl } from './api-client';
+import {
+  authPaths,
+  authResponses,
+  authSchemas,
+  authSecuritySchemes,
+  authTag,
+  profilePaths,
+  profileTag,
+} from './openapi-auth';
 
 const errorCodeTable = ERROR_CODES.map(
   (code) =>
@@ -38,8 +47,14 @@ export const openApiDocument: OpenAPIV3.Document = {
   servers: [
     { url: getApiBaseUrl(), description: 'Configured Dewem backend API' },
   ],
-  tags: [{ name: 'System', description: 'Service status endpoints' }],
+  tags: [
+    { name: 'System', description: 'Service status endpoints' },
+    authTag,
+    profileTag,
+  ],
   paths: {
+    ...authPaths,
+    ...profilePaths,
     '/api/health': {
       get: {
         servers: [{ url: '/', description: 'Dewem web application' }],
@@ -231,10 +246,13 @@ export const openApiDocument: OpenAPIV3.Document = {
           },
         },
       },
+      ...authSchemas,
     },
     responses: {
       NotFound: errorResponse('No route or resource matches the request.'),
       InternalError: errorResponse('An unexpected error occurred.'),
+      ...authResponses,
     },
+    securitySchemes: authSecuritySchemes,
   },
 };
