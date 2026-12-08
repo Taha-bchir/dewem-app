@@ -14,9 +14,12 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar';
-import { workspaceNavigation } from '@/lib/workspace-navigation';
+import { useAccountRole } from '@/features/authorization/account-role-provider';
+import { getVisibleWorkspaceNavigation } from '@/lib/workspace-navigation';
 
 export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
+  const { roles } = useAccountRole();
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -37,7 +40,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain label="Menu" items={workspaceNavigation} />
+        <NavMain label="Menu" items={getVisibleWorkspaceNavigation(roles)} />
       </SidebarContent>
       <SidebarFooter>
         <p className="text-muted-foreground px-2 py-2 text-xs">
