@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { FirstVisitGate } from '@/features/onboarding/first-visit-gate';
 import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
@@ -23,7 +24,7 @@ export default function RootLayout({
           defaultTheme="light"
           enableSystem={false}
         >
-          {children}
+          <FirstVisitGate>{children}</FirstVisitGate>
         </ThemeProvider>
       </body>
     </html>
