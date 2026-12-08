@@ -24,7 +24,9 @@ function parseProfile(value: unknown): Profile {
   if (
     !isRecord(value) ||
     typeof value.displayName !== 'string' ||
-    !(typeof value.preferredName === 'string' || value.preferredName === null) ||
+    !(
+      typeof value.preferredName === 'string' || value.preferredName === null
+    ) ||
     typeof value.email !== 'string'
   ) {
     throw new ProfileApiError(

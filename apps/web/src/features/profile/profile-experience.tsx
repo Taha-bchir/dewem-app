@@ -76,13 +76,7 @@ function getErrorMessage(error: unknown) {
   return 'Something went wrong while loading your profile. Please try again.';
 }
 
-function FieldMessage({
-  id,
-  children,
-}: {
-  id: string;
-  children: string;
-}) {
+function FieldMessage({ id, children }: { id: string; children: string }) {
   return (
     <p id={id} className="text-destructive mt-1.5 text-sm" role="alert">
       {children}
@@ -233,7 +227,7 @@ export function ProfileExperience() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-muted-foreground text-xs font-semibold tracking-[0.16em] uppercase">
+                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-[0.16em]">
                   Dewem account
                 </p>
                 <h2 className="mt-1 truncate text-xl font-semibold">
@@ -279,7 +273,9 @@ export function ProfileExperience() {
                       aria-hidden="true"
                     />
                     <div>
-                      <p className="font-medium">We couldn&apos;t load your profile</p>
+                      <p className="font-medium">
+                        We couldn&apos;t load your profile
+                      </p>
                       <p className="text-muted-foreground mt-1 text-sm leading-5">
                         {loadError}
                       </p>
@@ -376,12 +372,15 @@ export function ProfileExperience() {
                   </div>
 
                   <div className="space-y-2">
-                    <label htmlFor="account-email" className="text-sm font-medium">
+                    <label
+                      htmlFor="account-email"
+                      className="text-sm font-medium"
+                    >
                       Account email
                     </label>
                     <div className="relative">
                       <Mail
-                        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+                        className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2"
                         aria-hidden="true"
                       />
                       <Input
