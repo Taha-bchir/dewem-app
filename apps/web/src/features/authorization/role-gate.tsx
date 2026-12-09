@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { AppRole } from '@dewem/validators';
 import { Button } from '@/components/ui/button';
 import { useAccountRole } from './account-role-provider';
@@ -55,6 +56,11 @@ export function RoleGate({
         <p className="text-muted-foreground mt-2 text-sm">
           Sign in with an account that has permission to continue.
         </p>
+        {status === 'anonymous' ? (
+          <Button asChild size="sm" className="mt-4">
+            <Link href="/login">Sign in</Link>
+          </Button>
+        ) : null}
       </section>
     );
   }
