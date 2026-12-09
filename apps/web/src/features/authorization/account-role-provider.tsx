@@ -14,7 +14,7 @@ import {
   type AppRole,
   type AuthSessionResponse,
 } from '@dewem/validators';
-import { getApiUrl } from '@/lib/api-client';
+import { ApiClientError, requestApi } from '@/lib/api-request';
 
 type AccountRoleState =
   | { status: 'loading'; session: null; error: null }
@@ -29,6 +29,7 @@ type AccountRoleState =
 type AccountRoleContextValue = AccountRoleState & {
   roles: readonly AppRole[];
   hasAnyRole: (allowedRoles: readonly AppRole[]) => boolean;
+  setSession: (session: AuthSessionResponse) => void;
   refresh: () => Promise<void>;
   clear: () => void;
 };
@@ -42,93 +43,21 @@ class AccountSessionError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function getErrorDetails(payload: unknown) {
-  if (!isRecord(payload) || !isRecord(payload.error)) {
-    return { code: null, message: null };
-  }
-
-  return {
-    code: typeof payload.error.code === 'string' ? payload.error.code : null,
-    message:
-      typeof payload.error.message === 'string' ? payload.error.message : null,
-  };
-}
-
-async function readResponseBody(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    throw new AccountSessionError(
-      'The account service returned an invalid response.',
-    );
-  }
-}
-
-async function requestSession(): Promise<Response> {
-  try {
-    return await fetch(getApiUrl('/v1/auth/session'), {
-      credentials: 'include',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-  } catch {
-    throw new AccountSessionError(
-      'The account service is unavailable. Try again in a moment.',
-    );
-  }
-}
-
-async function refreshSession(): Promise<Response> {
-  try {
-    return await fetch(getApiUrl('/v1/auth/refresh'), {
-      method: 'POST',
-      credentials: 'include',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    });
-  } catch {
-    throw new AccountSessionError(
-      'The account service is unavailable. Try again in a moment.',
-    );
-  }
-}
-
 async function getAccountSession(): Promise<AuthSessionResponse | null> {
-  let response = await requestSession();
-  let payload = await readResponseBody(response);
-
-  if (response.status === 401) {
-    if (getErrorDetails(payload).code !== 'SESSION_EXPIRED') {
-      return null;
+  let payload: unknown;
+  try {
+    ({ payload } = await requestApi('/v1/auth/session', {
+      retryOnExpiredSession: true,
+    }));
+  } catch (error) {
+    if (error instanceof ApiClientError) {
+      if (error.status === 401) {
+        return null;
+      }
+      throw new AccountSessionError(error.message);
     }
-
-    const refreshResponse = await refreshSession();
-    const refreshPayload = await readResponseBody(refreshResponse);
-    if (refreshResponse.status === 401) {
-      return null;
-    }
-    if (!refreshResponse.ok) {
-      throw new AccountSessionError(
-        getErrorDetails(refreshPayload).message ??
-          `The account service returned an error (${refreshResponse.status}).`,
-      );
-    }
-
-    response = await requestSession();
-    payload = await readResponseBody(response);
-  }
-
-  if (response.status === 401) {
-    return null;
-  }
-  if (!response.ok) {
     throw new AccountSessionError(
-      getErrorDetails(payload).message ??
-        `The account service returned an error (${response.status}).`,
+      'The account service is unavailable. Try again in a moment.',
     );
   }
 
@@ -194,6 +123,11 @@ export function AccountRoleProvider({
     }
   }, []);
 
+  const setSession = useCallback((session: AuthSessionResponse) => {
+    requestId.current += 1;
+    setState(stateForSession(session));
+  }, []);
+
   const clear = useCallback(() => {
     requestId.current += 1;
     setState({ status: 'anonymous', session: null, error: null });
@@ -224,10 +158,11 @@ export function AccountRoleProvider({
       ...state,
       roles,
       hasAnyRole: (allowedRoles) => hasAnyRole(roles, allowedRoles),
+      setSession,
       refresh,
       clear,
     }),
-    [clear, refresh, roles, state],
+    [clear, refresh, roles, setSession, state],
   );
 
   return (

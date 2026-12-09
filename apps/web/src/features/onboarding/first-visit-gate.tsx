@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   ChevronLeft,
@@ -15,9 +14,8 @@ import {
 import Image from 'next/image';
 import type { TouchEvent } from 'react';
 
+import { DawemLogo } from '@/components/dawem-logo';
 import { Button } from '@/components/ui/button';
-
-const ONBOARDING_STORAGE_KEY = 'dewem:onboarding-completed:v1';
 
 const onboardingSlides = [
   {
@@ -58,24 +56,12 @@ const onboardingSlides = [
   },
 ] as const;
 
-type GateState = 'checking' | 'welcome' | 'unavailable' | 'complete';
-
 function getSlide(index: number) {
   const slide = onboardingSlides[index];
   if (!slide) {
     throw new RangeError(`Welcome slide index is out of range: ${index}`);
   }
   return slide;
-}
-
-function getOnboardingState(): 'welcome' | 'complete' | 'unavailable' {
-  try {
-    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'
-      ? 'complete'
-      : 'welcome';
-  } catch {
-    return 'unavailable';
-  }
 }
 
 function OnboardingPhotoCarousel({
@@ -158,33 +144,9 @@ function OnboardingPhotoCarousel({
   );
 }
 
-function StorageUnavailable({ onRetry }: { onRetry: () => void }) {
-  return (
-    <main className="bg-background text-foreground flex min-h-svh items-center justify-center px-5 py-10">
-      <section
-        className="bg-card w-full max-w-md rounded-3xl border p-7 text-center shadow-xl sm:p-9"
-        role="alert"
-      >
-        <div className="bg-accent text-primary mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl">
-          <Activity className="size-7" />
-        </div>
-        <h1 className="text-2xl font-semibold">Welcome to Dewem</h1>
-        <p className="text-muted-foreground mt-3 text-sm leading-6">
-          Your browser isn’t allowing us to save that you’ve completed the
-          welcome steps. Enable site storage and try again to continue.
-        </p>
-        <Button type="button" className="mt-6 w-full" onClick={onRetry}>
-          Try again
-        </Button>
-      </section>
-    </main>
-  );
-}
-
-function WelcomeExperience({ onComplete }: { onComplete: () => void }) {
+export function WelcomeExperience() {
   const router = useRouter();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [storageError, setStorageError] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const slide = getSlide(activeSlide);
   const isLastSlide = activeSlide === onboardingSlides.length - 1;
@@ -225,36 +187,17 @@ function WelcomeExperience({ onComplete }: { onComplete: () => void }) {
   }
 
   function continueTo(destination: '/register' | '/login') {
-    try {
-      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
-    } catch {
-      setStorageError(true);
-      return;
-    }
-
-    onComplete();
     router.push(destination);
-  }
-
-  if (storageError) {
-    return <StorageUnavailable onRetry={() => setStorageError(false)} />;
   }
 
   return (
     <main className="bg-dewem-ink relative isolate min-h-svh overflow-hidden text-white">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_68%_36%,rgba(0,180,216,0.18),transparent_42%),radial-gradient(ellipse_at_15%_95%,rgba(255,107,107,0.12),transparent_38%)]" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_68%_36%,rgba(37,99,235,0.22),transparent_44%),radial-gradient(ellipse_at_15%_95%,rgba(59,130,246,0.12),transparent_38%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
       <div className="mx-auto flex min-h-svh w-full max-w-[90rem] flex-col px-5 py-5 sm:px-8 sm:py-7 lg:px-14">
         <header className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-2.5">
-            <span className="text-primary flex size-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.08] shadow-lg shadow-black/10">
-              <Activity className="size-[18px]" />
-            </span>
-            <span className="text-[1.15rem] font-semibold tracking-[-0.04em]">
-              dewem
-            </span>
-          </div>
+          <DawemLogo tone="light" className="h-9 w-auto" />
           <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-white/45 sm:text-xs">
             <span className="bg-primary size-1.5 rounded-full" />
             COACHING FOR REAL LIFE
@@ -319,7 +262,7 @@ function WelcomeExperience({ onComplete }: { onComplete: () => void }) {
                     type="button"
                     size="lg"
                     onClick={() => continueTo('/register')}
-                    className="bg-primary text-dewem-ink hover:bg-primary/90 sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(0,180,216,0.8)]"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(37,99,235,0.8)]"
                   >
                     Start your journey
                     <ArrowRight />
@@ -344,7 +287,7 @@ function WelcomeExperience({ onComplete }: { onComplete: () => void }) {
                         Math.min(current + 1, onboardingSlides.length - 1),
                       )
                     }
-                    className="bg-primary text-dewem-ink hover:bg-primary/90 sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(0,180,216,0.8)]"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(37,99,235,0.8)]"
                   >
                     {activeSlide === 0 ? 'Start your journey' : 'Keep going'}
                     <ArrowRight />
@@ -403,47 +346,4 @@ function WelcomeExperience({ onComplete }: { onComplete: () => void }) {
       </div>
     </main>
   );
-}
-
-export function FirstVisitGate({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
-  const [state, setState] = useState<GateState>('checking');
-
-  useEffect(() => {
-    let active = true;
-
-    void Promise.resolve().then(() => {
-      if (active) {
-        setState(getOnboardingState());
-      }
-    });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (state === 'checking') {
-    return (
-      <main className="bg-background text-foreground flex min-h-svh items-center justify-center">
-        <div className="bg-primary text-primary-foreground flex size-14 animate-pulse items-center justify-center rounded-2xl shadow-lg">
-          <Activity className="size-7" aria-hidden="true" />
-        </div>
-        <span className="sr-only">Opening Dewem</span>
-      </main>
-    );
-  }
-
-  if (state === 'complete') {
-    return children;
-  }
-
-  if (state === 'unavailable') {
-    return (
-      <StorageUnavailable onRetry={() => setState(getOnboardingState())} />
-    );
-  }
-
-  return <WelcomeExperience onComplete={() => setState('complete')} />;
 }

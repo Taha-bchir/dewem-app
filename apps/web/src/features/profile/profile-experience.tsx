@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
   Check,
@@ -13,16 +14,26 @@ import {
   Sparkles,
   UserRound,
 } from 'lucide-react';
+import { DISPLAY_NAME_MAX_LENGTH, displayNameSchema } from '@dewem/validators';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getProfile, ProfileApiError, updateProfile } from './profile-api';
-import type { Profile, ProfileUpdate } from './profile-api';
+import { getFieldErrorMap } from '@/features/auth/auth-api';
+import {
+  getRoleLabel,
+  useAccountRole,
+} from '@/features/authorization/account-role-provider';
+import {
+  getProfile,
+  ProfileApiError,
+  updateProfile,
+  type Profile,
+  type UpdateProfileInput,
+} from './profile-api';
 
 type ProfileForm = {
   displayName: string;
-  preferredName: string;
 };
 
 type FieldErrors = Partial<Record<keyof ProfileForm, string>>;
@@ -30,8 +41,7 @@ type Feedback = { kind: 'success' | 'error'; message: string };
 
 function toForm(profile: Profile): ProfileForm {
   return {
-    displayName: profile.displayName,
-    preferredName: profile.preferredName ?? '',
+    displayName: profile.displayName ?? '',
   };
 }
 
@@ -47,25 +57,22 @@ function initialsFor(name: string) {
 }
 
 function validateForm(form: ProfileForm): FieldErrors {
-  const errors: FieldErrors = {};
-  const displayName = form.displayName.trim();
-  const preferredName = form.preferredName.trim();
-
-  if (!displayName) {
-    errors.displayName = 'Enter a display name to continue.';
-  } else if (displayName.length > 80) {
-    errors.displayName = 'Display name must be 80 characters or fewer.';
-  } else if (/[\u0000-\u001f\u007f]/.test(displayName)) {
-    errors.displayName = 'Display name contains unsupported characters.';
+  const trimmed = form.displayName.trim();
+  if (!trimmed) {
+    // Clearing display name (`null`) is supported by `PATCH /v1/me/profile`.
+    return {};
   }
 
-  if (preferredName.length > 60) {
-    errors.preferredName = 'Preferred name must be 60 characters or fewer.';
-  } else if (/[\u0000-\u001f\u007f]/.test(preferredName)) {
-    errors.preferredName = 'Preferred name contains unsupported characters.';
+  const parsed = displayNameSchema.safeParse(trimmed);
+  if (!parsed.success) {
+    return {
+      displayName:
+        parsed.error.issues[0]?.message ??
+        `Use ${DISPLAY_NAME_MAX_LENGTH} characters or fewer.`,
+    };
   }
 
-  return errors;
+  return {};
 }
 
 function getErrorMessage(error: unknown) {
@@ -85,11 +92,10 @@ function FieldMessage({ id, children }: { id: string; children: string }) {
 }
 
 export function ProfileExperience() {
+  const router = useRouter();
+  const { session, clear, refresh } = useAccountRole();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [form, setForm] = useState<ProfileForm>({
-    displayName: '',
-    preferredName: '',
-  });
+  const [form, setForm] = useState<ProfileForm>({ displayName: '' });
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
@@ -97,6 +103,18 @@ export function ProfileExperience() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  const handleUnauthorized = useCallback(
+    (error: unknown) => {
+      if (error instanceof ProfileApiError && error.status === 401) {
+        clear();
+        router.replace('/login?redirectTo=%2Fprofile');
+        return true;
+      }
+      return false;
+    },
+    [clear, router],
+  );
 
   const loadProfile = useCallback(async () => {
     setLoadState('loading');
@@ -110,10 +128,13 @@ export function ProfileExperience() {
       setFeedback(null);
       setLoadState('ready');
     } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
       setLoadError(getErrorMessage(error));
       setLoadState('error');
     }
-  }, []);
+  }, [handleUnauthorized]);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,7 +149,7 @@ export function ProfileExperience() {
         setForm(toForm(savedProfile));
         setLoadState('ready');
       } catch (error) {
-        if (cancelled) {
+        if (cancelled || handleUnauthorized(error)) {
           return;
         }
         setLoadError(getErrorMessage(error));
@@ -140,12 +161,11 @@ export function ProfileExperience() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [handleUnauthorized]);
 
+  const savedDisplayName = profile?.displayName ?? '';
   const isDirty =
-    profile !== null &&
-    (form.displayName.trim() !== profile.displayName ||
-      form.preferredName.trim() !== (profile.preferredName ?? ''));
+    profile !== null && form.displayName.trim() !== savedDisplayName;
 
   function updateField(field: keyof ProfileForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -163,9 +183,8 @@ export function ProfileExperience() {
       return;
     }
 
-    const update: ProfileUpdate = {
-      displayName: form.displayName.trim(),
-      preferredName: form.preferredName.trim() || null,
+    const update: UpdateProfileInput = {
+      displayName: form.displayName.trim() || null,
     };
 
     setIsSaving(true);
@@ -177,7 +196,17 @@ export function ProfileExperience() {
         kind: 'success',
         message: 'Your profile has been updated.',
       });
+      await refresh();
     } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      if (error instanceof ProfileApiError) {
+        const fieldMap = getFieldErrorMap(error.fields);
+        if (fieldMap.displayName) {
+          setFieldErrors({ displayName: fieldMap.displayName });
+        }
+      }
       setFeedback({ kind: 'error', message: getErrorMessage(error) });
     } finally {
       setIsSaving(false);
@@ -192,7 +221,11 @@ export function ProfileExperience() {
     }
   }
 
-  const profileName = profile?.displayName || 'Your profile';
+  const accountEmail = session?.user.email ?? null;
+  const profileName = profile?.displayName?.trim() || 'Your profile';
+  const roleNames = (profile?.roles ?? session?.profile?.roles ?? [])
+    .map(getRoleLabel)
+    .join(', ');
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -218,28 +251,28 @@ export function ProfileExperience() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,0.8fr)]">
         <section className="min-w-0 space-y-5">
           <div className="bg-card overflow-hidden rounded-2xl border shadow-sm">
-            <div className="from-accent via-card to-dewem-coral/10 flex flex-col gap-5 bg-gradient-to-br p-5 sm:flex-row sm:items-center sm:p-7">
+            <div className="from-accent via-card to-primary/10 flex flex-col gap-5 bg-gradient-to-br p-5 sm:flex-row sm:items-center sm:p-7">
               <div className="bg-primary/10 text-primary ring-background flex size-16 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold ring-4">
-                {profile ? (
-                  initialsFor(profileName)
+                {profile?.displayName ? (
+                  initialsFor(profile.displayName)
                 ) : (
                   <UserRound className="size-7" aria-hidden="true" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-muted-foreground text-xs font-semibold uppercase tracking-[0.16em]">
-                  Dewem account
+                  DAWEM account
                 </p>
                 <h2 className="mt-1 truncate text-xl font-semibold">
                   {profile ? profileName : 'Your account profile'}
                 </h2>
                 <p className="text-muted-foreground mt-1 truncate text-sm">
-                  {profile?.email ?? 'Your account details, in one place'}
+                  {accountEmail ?? 'Your account details, in one place'}
                 </p>
               </div>
               <div className="bg-card/80 text-muted-foreground inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
-                <span className="bg-dewem-teal size-2 rounded-full" />
-                Personal profile
+                <span className="bg-primary size-2 rounded-full" />
+                {roleNames || 'Personal profile'}
               </div>
             </div>
 
@@ -247,7 +280,7 @@ export function ProfileExperience() {
               <div className="mb-6 flex flex-col gap-1">
                 <h2 className="text-lg font-semibold">Personal details</h2>
                 <p className="text-muted-foreground text-sm leading-6">
-                  Choose the name you want to use in your Dewem experience.
+                  Choose the display name shown across your DAWEM workspace.
                 </p>
               </div>
 
@@ -256,8 +289,6 @@ export function ProfileExperience() {
                   <Skeleton className="h-5 w-28" />
                   <Skeleton className="h-11 w-full" />
                   <Skeleton className="h-5 w-32" />
-                  <Skeleton className="h-11 w-full" />
-                  <Skeleton className="h-5 w-24" />
                   <Skeleton className="h-11 w-full" />
                 </div>
               )}
@@ -294,111 +325,74 @@ export function ProfileExperience() {
 
               {loadState === 'ready' && profile && (
                 <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="display-name"
-                        className="text-sm font-medium"
-                      >
-                        Display name <span className="text-primary">*</span>
-                      </label>
-                      <Input
-                        id="display-name"
-                        autoComplete="name"
-                        value={form.displayName}
-                        onChange={(event) =>
-                          updateField('displayName', event.target.value)
-                        }
-                        maxLength={80}
-                        aria-invalid={Boolean(fieldErrors.displayName)}
-                        aria-describedby={
-                          fieldErrors.displayName
-                            ? 'display-name-error'
-                            : 'display-name-help'
-                        }
-                      />
-                      {fieldErrors.displayName ? (
-                        <FieldMessage id="display-name-error">
-                          {fieldErrors.displayName}
-                        </FieldMessage>
-                      ) : (
-                        <p
-                          id="display-name-help"
-                          className="text-muted-foreground text-xs leading-5"
-                        >
-                          This is the name shown on your profile.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="preferred-name"
-                        className="text-sm font-medium"
-                      >
-                        Preferred name{' '}
-                        <span className="text-muted-foreground font-normal">
-                          (optional)
-                        </span>
-                      </label>
-                      <Input
-                        id="preferred-name"
-                        autoComplete="nickname"
-                        value={form.preferredName}
-                        onChange={(event) =>
-                          updateField('preferredName', event.target.value)
-                        }
-                        maxLength={60}
-                        aria-invalid={Boolean(fieldErrors.preferredName)}
-                        aria-describedby={
-                          fieldErrors.preferredName
-                            ? 'preferred-name-error'
-                            : 'preferred-name-help'
-                        }
-                      />
-                      {fieldErrors.preferredName ? (
-                        <FieldMessage id="preferred-name-error">
-                          {fieldErrors.preferredName}
-                        </FieldMessage>
-                      ) : (
-                        <p
-                          id="preferred-name-help"
-                          className="text-muted-foreground text-xs leading-5"
-                        >
-                          Leave blank if you use your display name.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
                   <div className="space-y-2">
                     <label
-                      htmlFor="account-email"
+                      htmlFor="display-name"
                       className="text-sm font-medium"
                     >
-                      Account email
+                      Display name
                     </label>
-                    <div className="relative">
-                      <Mail
-                        className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        id="account-email"
-                        type="email"
-                        value={profile.email}
-                        readOnly
-                        className="bg-muted/50 pl-10"
-                        aria-describedby="account-email-help"
-                      />
-                    </div>
-                    <p
-                      id="account-email-help"
-                      className="text-muted-foreground text-xs leading-5"
-                    >
-                      Managed through your sign-in account.
-                    </p>
+                    <Input
+                      id="display-name"
+                      autoComplete="name"
+                      value={form.displayName}
+                      onChange={(event) =>
+                        updateField('displayName', event.target.value)
+                      }
+                      placeholder="Enter your display name"
+                      maxLength={DISPLAY_NAME_MAX_LENGTH}
+                      aria-invalid={Boolean(fieldErrors.displayName)}
+                      aria-describedby={
+                        fieldErrors.displayName
+                          ? 'display-name-error'
+                          : 'display-name-help'
+                      }
+                    />
+                    {fieldErrors.displayName ? (
+                      <FieldMessage id="display-name-error">
+                        {fieldErrors.displayName}
+                      </FieldMessage>
+                    ) : (
+                      <p
+                        id="display-name-help"
+                        className="text-muted-foreground text-xs leading-5"
+                      >
+                        Up to {DISPLAY_NAME_MAX_LENGTH} characters. Leave blank
+                        and save to clear it.
+                      </p>
+                    )}
                   </div>
+
+                  {accountEmail ? (
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="account-email"
+                        className="text-sm font-medium"
+                      >
+                        Account email
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="account-email"
+                          type="email"
+                          value={accountEmail}
+                          readOnly
+                          className="bg-muted/50 pl-10"
+                          aria-describedby="account-email-help"
+                        />
+                      </div>
+                      <p
+                        id="account-email-help"
+                        className="text-muted-foreground text-xs leading-5"
+                      >
+                        Managed through your sign-in account.
+                      </p>
+                    </div>
+                  ) : null}
 
                   {feedback && (
                     <div
@@ -411,7 +405,7 @@ export function ProfileExperience() {
                     >
                       {feedback.kind === 'success' ? (
                         <Check
-                          className="text-dewem-teal mt-0.5 size-4 shrink-0"
+                          className="text-primary mt-0.5 size-4 shrink-0"
                           aria-hidden="true"
                         />
                       ) : (
@@ -466,11 +460,11 @@ export function ProfileExperience() {
             </div>
             <h2 className="font-semibold">Made for your coaching journey</h2>
             <p className="text-muted-foreground mt-2 text-sm leading-6">
-              A clear, current profile helps keep your Dewem experience
-              personal. You can update these details whenever they change.
+              A clear, current profile helps keep your DAWEM experience
+              personal. You can update your display name whenever you like.
             </p>
             <div className="text-muted-foreground mt-5 flex items-center gap-2 border-t pt-4 text-xs">
-              <Check className="text-dewem-teal size-4" aria-hidden="true" />
+              <Check className="text-primary size-4" aria-hidden="true" />
               <span>Simple details. Your terms.</span>
             </div>
           </section>
@@ -486,9 +480,9 @@ export function ProfileExperience() {
               <div>
                 <h2 className="font-semibold">Just the essentials</h2>
                 <p className="text-muted-foreground mt-1.5 text-sm leading-6">
-                  This page is for basic account details. Coaching preferences,
-                  progress, and health information belong in their dedicated
-                  areas.
+                  Account status and roles are managed securely on the server.
+                  Coaching preferences, progress, and health information belong
+                  in their dedicated areas.
                 </p>
               </div>
             </div>

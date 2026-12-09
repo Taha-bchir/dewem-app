@@ -1,6 +1,8 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { CircleAlert, LogOut } from 'lucide-react';
 
 import { AppSidebar } from '@/components/app-sidebar';
 import { MobileNavigation } from '@/components/mobile-navigation';
@@ -11,31 +13,58 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
 } from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
+import { AuthApiError, signOut } from '@/features/auth/auth-api';
+import { AuthGate } from '@/features/authorization/auth-gate';
 import {
   getRoleLabel,
   useAccountRole,
 } from '@/features/authorization/account-role-provider';
 import { workspaceNavigation } from '@/lib/workspace-navigation';
 
-export function WorkspaceShell({
+function AuthenticatedWorkspaceShell({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
-  const { status, roles, error, refresh } = useAccountRole();
+  const router = useRouter();
+  const { roles, clear } = useAccountRole();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const currentPage = workspaceNavigation.find(
     (item) => item.href === pathname,
   );
   const roleLabel = roles.map(getRoleLabel).join(', ');
 
+  async function handleSignOut(everywhere = false) {
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut(everywhere);
+      clear();
+      router.replace('/login?signedOut=1');
+      router.refresh();
+    } catch (error) {
+      setSignOutError(
+        error instanceof AuthApiError
+          ? error.message
+          : 'Could not reach the server to sign out. Please try again.',
+      );
+      setIsSigningOut(false);
+    }
+  }
+
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar
+        onSignOutAllDevices={() => void handleSignOut(true)}
+        isSigningOut={isSigningOut}
+      />
       <SidebarInset>
         <header className="bg-background/95 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
           <div className="flex min-w-0 items-center gap-2">
@@ -51,34 +80,67 @@ export function WorkspaceShell({
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbPage>
-                    {currentPage?.label ?? 'Dewem'}
+                    {currentPage?.label ?? 'DAWEM'}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            {status === 'authenticated' && (
-              <span className="bg-muted text-muted-foreground rounded-full px-3 py-1.5 text-xs font-medium">
-                {roleLabel || 'Role unavailable'}
+            <span className="bg-muted text-muted-foreground rounded-full px-3 py-1.5 text-xs font-medium">
+              {roleLabel || 'Role unavailable'}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void handleSignOut(false)}
+              disabled={isSigningOut}
+              aria-label="Sign out"
+            >
+              <LogOut aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {isSigningOut ? 'Signing out…' : 'Sign out'}
               </span>
-            )}
-            {status === 'error' && (
-              <button
-                type="button"
-                onClick={() => void refresh()}
-                title={error}
-                className="text-destructive text-xs font-medium"
-              >
-                Couldn&apos;t verify role · Retry
-              </button>
-            )}
+            </Button>
             <ThemeToggle />
           </div>
         </header>
+
+        {signOutError ? (
+          <div
+            role="alert"
+            className="border-destructive/25 bg-destructive/10 text-destructive mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm sm:mx-6"
+          >
+            <div className="flex items-center gap-2">
+              <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+              <span>{signOutError}</span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSigningOut}
+              onClick={() => void handleSignOut(false)}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : null}
+
         <div className="min-h-0 flex-1 pb-20 md:pb-0">{children}</div>
       </SidebarInset>
       <MobileNavigation />
     </SidebarProvider>
+  );
+}
+
+export function WorkspaceShell({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <AuthGate>
+      <AuthenticatedWorkspaceShell>{children}</AuthenticatedWorkspaceShell>
+    </AuthGate>
   );
 }
