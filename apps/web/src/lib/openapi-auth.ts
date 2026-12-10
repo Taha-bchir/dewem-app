@@ -27,7 +27,7 @@ const jsonResponse = (
 const sessionCookies: OpenAPIV3.ResponseObject['headers'] = {
   'Set-Cookie': {
     description:
-      '`dewem_access_token` (path `/`) and `dewem_refresh_token` (path `/v1/auth`), both `HttpOnly; SameSite=Lax`, and `Secure` in production.',
+      '`dewem_access_token` (path `/`) and `dewem_refresh_token` (path `/v1/auth`), both `HttpOnly; SameSite=Lax`, `Secure` in production, and kept for 30 days. The access token inside expires after about an hour; an expired one gets `SESSION_EXPIRED`, so the client refreshes.',
     schema: { type: 'string' },
   },
 };
