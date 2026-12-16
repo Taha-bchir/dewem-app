@@ -6,3 +6,4 @@ export * from './users';
 export * from './auth';
 export * from './fitness-goals';
 export * from './coaches';
+export * from './routines';

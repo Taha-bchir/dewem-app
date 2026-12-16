@@ -190,6 +190,93 @@ export type Database = {
           },
         ];
       };
+      routines: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          level: Database['public']['Enums']['training_level'];
+          goal: Database['public']['Enums']['fitness_goal'];
+          duration_minutes: number;
+          exercises: Json;
+          status: Database['public']['Enums']['routine_status'];
+          published_at: string | null;
+          created_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          level: Database['public']['Enums']['training_level'];
+          goal: Database['public']['Enums']['fitness_goal'];
+          duration_minutes: number;
+          exercises: Json;
+          status?: Database['public']['Enums']['routine_status'];
+          published_at?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          level?: Database['public']['Enums']['training_level'];
+          goal?: Database['public']['Enums']['fitness_goal'];
+          duration_minutes?: number;
+          exercises?: Json;
+          status?: Database['public']['Enums']['routine_status'];
+          published_at?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routines_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'routines_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      routine_events: {
+        Row: {
+          id: number;
+          routine_id: string;
+          action: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id: string | null;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: never;
+          routine_id: string;
+          action: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Update: {
+          id?: never;
+          routine_id?: string;
+          action?: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -236,6 +323,8 @@ export type Database = {
         | 'mobility';
       coach_application_status: 'pending' | 'approved' | 'rejected';
       age_group: 'children' | 'teens' | 'adults' | 'seniors';
+      routine_status: 'draft' | 'published';
+      training_level: 'beginner' | 'intermediate' | 'advanced';
     };
     CompositeTypes: Record<string, never>;
   };

@@ -19,8 +19,13 @@ import {
 } from './routes/coach-applications';
 import { createFitnessGoalRoutes } from './routes/fitness-goals';
 import { createProfileRoutes } from './routes/profile';
+import {
+  createRoutineAdminRoutes,
+  createRoutineLibraryRoutes,
+} from './routes/routines';
 import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
+import { createSupabaseRoutineStore } from './stores/routines';
 
 export const app = new Hono();
 
@@ -50,6 +55,7 @@ const verifyAccessToken = createAccessTokenVerifier({ url: supabase.url });
 const profiles = createSupabaseProfileStore(supabase);
 const fitnessGoals = createSupabaseFitnessGoalStore(supabase);
 const coachApplications = createSupabaseCoachApplicationStore(supabase);
+const routines = createSupabaseRoutineStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -93,6 +99,14 @@ app.route(
   '/v1/coaches',
   createCoachDiscoveryRoutes({ authorize, applications: coachApplications }),
 );
+app.route(
+  '/v1/routines',
+  createRoutineLibraryRoutes({
+    authorize,
+    routines,
+    readFitnessGoals: fitnessGoals.read,
+  }),
+);
 
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.
 app.route(
@@ -104,6 +118,7 @@ app.route(
         applications: coachApplications,
         logger,
       }),
+      '/routines': createRoutineAdminRoutes({ routines, logger }),
     },
   }),
 );
