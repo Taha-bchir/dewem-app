@@ -80,6 +80,13 @@ The active environment appears in the startup log and in the `environment` field
 | `GET`   | `/v1/me/profile`               | The signed-in user's own profile and roles.                                                                                                                     |
 | `PATCH` | `/v1/me/profile`               | `{ displayName }` (`null` clears it). Any other field, such as `status` or `roles`, is refused.                                                                 |
 
+### Sprint 2 endpoints
+
+| Method | Path                   | Who            | Description                                                                                                                                  |
+| ------ | ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }`: the user's own fitness goals, in canonical order.                                                                               |
+| `PUT`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }` replaces the selection. One or more of `weight_loss`, `muscle_building`, `strength`, `endurance`, `general_fitness`, `mobility`. |
+
 The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 
 ### Sprint 1 flow for the web app

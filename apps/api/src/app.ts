@@ -11,7 +11,9 @@ import { logger } from './lib/logger';
 import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAuthRoutes } from './routes/auth';
+import { createFitnessGoalRoutes } from './routes/fitness-goals';
 import { createProfileRoutes } from './routes/profile';
+import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
 
 export const app = new Hono();
 
@@ -39,6 +41,7 @@ const supabase = {
 };
 const verifyAccessToken = createAccessTokenVerifier({ url: supabase.url });
 const profiles = createSupabaseProfileStore(supabase);
+const fitnessGoals = createSupabaseFitnessGoalStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -64,6 +67,10 @@ app.route(
 app.route(
   '/v1/me/profile',
   createProfileRoutes({ authorize, updateProfile: profiles.update, logger }),
+);
+app.route(
+  '/v1/me/fitness-goals',
+  createFitnessGoalRoutes({ authorize, goals: fitnessGoals, logger }),
 );
 
 app.get('/health', (c) =>

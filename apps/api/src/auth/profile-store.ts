@@ -1,11 +1,13 @@
-import { createContextClient } from '@supabase/server/core';
-import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
+import type { PostgrestError } from '@supabase/supabase-js';
 import { AppError } from '@dewem/utils';
-import type { Database } from '@dewem/database/types';
 import type { Profile, UpdateProfileInput } from '@dewem/validators';
 import { toProfileResponse } from '../lib/profiles';
-
-type UserScope = { accessToken: string; userId: string };
+import {
+  createUserClientFactory,
+  type SupabaseConfig,
+  type UserClient,
+  type UserScope,
+} from '../lib/supabase';
 
 /** Reads the signed-in user's own profile and roles, or `null` if they have no profile. */
 export type ProfileReader = (input: UserScope) => Promise<Profile | null>;
@@ -15,10 +17,7 @@ export type ProfileUpdater = (
   input: UserScope & { changes: UpdateProfileInput },
 ) => Promise<Profile | null>;
 
-export type ProfileStoreConfig = {
-  url?: string;
-  publishableKey?: string;
-};
+export type ProfileStoreConfig = SupabaseConfig;
 
 const PROFILE_COLUMNS = 'id, display_name, status, created_at, updated_at';
 
@@ -34,25 +33,9 @@ export function createSupabaseProfileStore(config: ProfileStoreConfig): {
   read: ProfileReader;
   update: ProfileUpdater;
 } {
-  function asUser(accessToken: string): SupabaseClient<Database> {
-    if (!config.url || !config.publishableKey) {
-      throw new AppError('SERVICE_UNAVAILABLE', {
-        cause: new Error(
-          'SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is not set.',
-        ),
-      });
-    }
+  const asUser = createUserClientFactory(config);
 
-    return createContextClient<Database>({
-      auth: { token: accessToken },
-      env: {
-        url: config.url,
-        publishableKeys: { default: config.publishableKey },
-      },
-    });
-  }
-
-  async function readRoles(supabase: SupabaseClient<Database>, userId: string) {
+  async function readRoles(supabase: UserClient, userId: string) {
     const { data, error } = await supabase
       .from('user_roles')
       .select('role')

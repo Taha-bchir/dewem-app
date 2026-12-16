@@ -4,3 +4,4 @@ export const emailSchema = z.email();
 
 export * from './users';
 export * from './auth';
+export * from './fitness-goals';

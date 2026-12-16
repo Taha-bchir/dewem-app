@@ -98,6 +98,32 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_fitness_goals: {
+        Row: {
+          user_id: string;
+          goal: Database['public']['Enums']['fitness_goal'];
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          goal: Database['public']['Enums']['fitness_goal'];
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          goal?: Database['public']['Enums']['fitness_goal'];
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_fitness_goals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -105,10 +131,21 @@ export type Database = {
         Args: { required_role: Database['public']['Enums']['app_role'] };
         Returns: boolean;
       };
+      set_fitness_goals: {
+        Args: { goals: Database['public']['Enums']['fitness_goal'][] };
+        Returns: Database['public']['Tables']['user_fitness_goals']['Row'][];
+      };
     };
     Enums: {
       app_role: 'member' | 'coach' | 'admin';
       account_status: 'active' | 'suspended';
+      fitness_goal:
+        | 'weight_loss'
+        | 'muscle_building'
+        | 'strength'
+        | 'endurance'
+        | 'general_fitness'
+        | 'mobility';
     };
     CompositeTypes: Record<string, never>;
   };
