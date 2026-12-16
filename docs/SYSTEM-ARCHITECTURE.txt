@@ -1,0 +1,411 @@
+================================================================================
+DEWEM (FORMORA PROJECT) - FULL SYSTEM ARCHITECTURE & ARCHITECTURAL REVIEW
+================================================================================
+Generated from repository inspection on 2026-12-11
+Workspace: pnpm + Turborepo Monorepo
+
+--------------------------------------------------------------------------------
+1. HIGH-LEVEL SYSTEM OVERVIEW
+--------------------------------------------------------------------------------
+
+Dewem is a full-stack coaching, training, and wellness platform structured as a
+pnpm + Turborepo monorepo backed by hosted Supabase (Auth + PostgreSQL).
+
+High-level request and data flow:
+
+  [Browser]
+     |
+     |  1) Page navigation / SSR HTML / static assets
+     v
+  [apps/web]  (Next.js 16 App Router, React 19, Tailwind CSS v4, port 3000)
+     |  - Serves UI routes + web-local liveness/OpenAPI routes
+     |  - Does NOT contain business logic or database queries
+     |
+     |  2) Browser fetch() with `credentials: 'include'` (HttpOnly cookies)
+     v
+  [apps/api]  (Hono + @hono/node-server, Node.js >=22.12, port 8787)
+     |  - Owns all business endpoints, input validation, auth, & authorization
+     |  - Verifies JWTs locally via Supabase JWKS (@supabase/server/core)
+     |  - Enforces CORS strictly for WEB_APP_URL
+     |
+     +---> [Supabase Auth]  (sign-up, sign-in, OTP verify, password reset, refresh)
+     |
+     +---> [Supabase PostgreSQL + PostgREST]
+              - Queries run AS THE USER (JWT passed to createContextClient)
+              - Row-Level Security (RLS) enforces row & column boundaries
+              - Direct Postgres pool (postgres.js) used for /health/db
+
+Shared workspace packages link both apps:
+  - @dewem/validators : Shared Zod schemas & TypeScript contracts
+  - @dewem/utils      : Unified AppError contract + Supabase auth error mapping
+  - @dewem/database   : Supabase clients, Postgres pool helper, & DB types
+  - @dewem/ui         : Shared UI utility wrapper (`cn`)
+  - @dewem/auth       : Standalone Supabase user helper (currently unused)
+  - @dewem/config     : Shared ESLint, Prettier, and TypeScript configs
+
+
+--------------------------------------------------------------------------------
+2. MONOREPO & CI/CD STRUCTURE
+--------------------------------------------------------------------------------
+
+Root Configuration:
+  - pnpm-workspace.yaml : `apps/*`, `packages/*`
+  - turbo.json          : Task graph (`build`, `dev`, `lint`, `typecheck`, `test`)
+                          with `dependsOn: ["^..."]` topological ordering
+  - package.json        : Package manager `pnpm@10.33.0`, Node `>=22.12.0`
+  - eslint.config.mjs   : Root ESLint 9 flat config extending @dewem/config
+  - .github/workflows/ci.yml:
+      Runs on PRs & pushes to `main` (APP_ENV=test):
+        1. pnpm install --frozen-lockfile
+        2. pnpm format:check
+        3. pnpm lint
+        4. pnpm typecheck
+        5. pnpm test
+        6. pnpm build
+
+
+--------------------------------------------------------------------------------
+3. FRONTEND ARCHITECTURE (apps/web)
+--------------------------------------------------------------------------------
+
+Stack:
+  - Next.js 16.4.6 (App Router, Turbopack), React 19.3.1, TypeScript
+  - Tailwind CSS v4 (@tailwindcss/postcss) + next-themes + lucide-react + radix-ui
+  - Client-only communication with apps/api via NEXT_PUBLIC_API_BASE_URL
+
+Directory Layout:
+  apps/web/src/
+    app/
+      layout.tsx              Root layout (ThemeProvider + AccountRoleProvider)
+      globals.css             Tailwind v4 theme tokens & Swagger UI overrides
+      page.tsx                Entry route -> HomeExperience
+      login/page.tsx          Sign-in screen
+      register/page.tsx       Two-step registration + email verification screen
+      forgot-password/        Password reset request screen
+      auth/confirm/           Email verification link handler (?token_hash)
+      auth/reset-password/    Password recovery completion (?token_hash)
+      train/page.tsx          Training workspace module (placeholder)
+      nutrition/page.tsx      Nutrition workspace module (placeholder)
+      progress/page.tsx       Progress workspace module (placeholder)
+      profile/page.tsx        Authenticated user profile editor
+      api-docs/page.tsx       Interactive Swagger UI documentation page
+      api/health/route.ts             GET /api/health (web liveness)
+      api/health/supabase/route.ts    GET /api/health/supabase (Auth reachability)
+      api/openapi.json/route.ts       GET /api/openapi.json (dynamic OpenAPI JSON)
+
+    features/
+      authorization/
+        account-role-provider.tsx   React Context holding session/role state:
+                                    'loading' | 'anonymous' | 'authenticated' | 'error'
+        auth-gate.tsx               Client route guard redirecting anonymous users
+                                    to /login?redirectTo=...
+      auth/
+        auth-api.ts                 Auth API calls + field-level Zod helpers
+        auth-fields.tsx             Accessible text/password fields & alert banner
+        auth-split-shell.tsx        Split auth layout with brand showcase
+        auth-page-loading.tsx       Full-screen pulsing brand loading view
+        login-experience.tsx        Sign-in + verification resend flow
+        register-experience.tsx     2-step registration flow
+        forgot-password-experience.tsx
+        reset-password-experience.tsx
+        confirm-email-experience.tsx
+      onboarding/
+        first-visit-gate.tsx        WelcomeExperience (3-slide interactive carousel)
+      profile/
+        profile-api.ts              GET/PATCH /v1/me/profile API calls
+        profile-experience.tsx      Profile view/edit form + unsaved changes guard
+
+    components/
+      workspace-shell.tsx     AuthGate + SidebarProvider + AppSidebar + Header + MobileNav
+      workspace-feature-page.tsx  Shared scaffold for Train/Nutrition/Progress
+      app-sidebar.tsx         Collapsible desktop sidebar (role-filtered nav)
+      mobile-navigation.tsx   Fixed bottom navigation bar on mobile
+      nav-main.tsx            Sidebar menu group
+      state-feedback.tsx      EmptyState, ErrorState, LoadingState
+      theme-provider.tsx / theme-toggle.tsx
+      dawem-logo.tsx          DawemLogo + DawemMark inline SVGs
+      openapi/swagger-ui.tsx  Loads /swagger-ui/* copied by copy-swagger-assets.mjs
+      ui/*                    shadcn/ui primitives (button, input, label, sheet,
+                              sidebar, skeleton, separator, breadcrumb, tooltip)
+
+    lib/
+      api-client.ts           Builds backend URLs from NEXT_PUBLIC_API_BASE_URL
+      api-request.ts          fetch() wrapper (`credentials: 'include'`,
+                              `cache: 'no-store'`), ApiClientError, automatic
+                              once-retry on SESSION_EXPIRED via POST /v1/auth/refresh,
+                              parseApiResponse, getFieldErrorMap
+      workspace-navigation.ts Role-filterable nav items
+      openapi.ts / openapi-auth.ts  OpenAPI 3.0.3 document definition
+      utils.ts                Re-exports `cn` from @dewem/ui
+
+Client Auth & Session Lifecycle:
+  1. RootLayout mounts AccountRoleProvider, which calls GET /v1/auth/session.
+  2. Tokens are never exposed to JS; browser relies on HttpOnly cookies.
+  3. On protected pages (/train, /nutrition, /progress, /profile), WorkspaceShell
+     wraps content in AuthGate, redirecting anonymous visitors to /login.
+  4. On /, HomeExperience renders WelcomeExperience if anonymous, ErrorState if
+     session lookup failed, or the authenticated workspace if signed in.
+
+
+--------------------------------------------------------------------------------
+4. BACKEND API ARCHITECTURE (apps/api)
+--------------------------------------------------------------------------------
+
+Stack:
+  - Hono 4.13.23 + @hono/node-server 2.1.11
+  - @supabase/server 1.10.0 + @supabase/supabase-js 2.120.0
+  - Zod 4.6.7 for request/env validation
+  - Built with tsup; tested with Vitest
+
+Core Pipeline (apps/api/src/app.ts):
+  1. Global requestId() middleware attaches X-Request-Id to every request/response.
+  2. Strict CORS middleware:
+       - origin: [new URL(WEB_APP_URL).origin] (defaults to http://localhost:3000)
+       - credentials: true
+       - exposeHeaders: ['X-Request-Id', 'Retry-After']
+  3. Global onError(errorHandler) and notFound(notFoundHandler):
+       - Converts AppError / HTTPException / SyntaxError into standardized
+         ApiErrorBody JSON without leaking internal stack traces or DB details.
+       - Logs 5xx failures server-side via structured JSON logger (src/lib/logger.ts).
+
+Authentication & Authorization Modules:
+  - access-token.ts:
+      Verifies Supabase JWTs locally using `verifyCredentials` against the
+      project's JWKS endpoint (`/auth/v1/.well-known/jwks.json`). Returns
+      { id, email, expiresAt }. Throws SESSION_EXPIRED on invalid/expired JWTs
+      or SERVICE_UNAVAILABLE if JWKS cannot be fetched.
+  - gateway.ts:
+      Wraps Supabase Auth operations using a fresh per-operation
+      `createContextClient()` (no shared session state across requests).
+      Maps Supabase AuthError codes through `@dewem/utils/fromSupabaseAuthError`.
+      Email-sending endpoints mask account-existence errors.
+  - session-cookies.ts:
+      Sets two `HttpOnly; SameSite=Lax` cookies (`Secure` when APP_ENV=production):
+        * `dewem_access_token`  (Path: `/`, Max-Age tied to token expiry)
+        * `dewem_refresh_token` (Path: `/v1/auth`, Max-Age: 30 days)
+  - middleware/auth.ts (`requireAuth`):
+      Extracts token from `Authorization: Bearer <token>` (for API clients) or
+      falls back to `dewem_access_token` cookie (for browser clients).
+  - middleware/authorize.ts (`authorize(...allowedRoles)`):
+      1) Verifies access token
+      2) Reads live profile & roles from PostgreSQL via Supabase PostgREST
+         using the user's own JWT (RLS enforced)
+      3) Rejects missing profiles or `suspended` accounts with FORBIDDEN
+      4) Verifies `allowedRoles` against DB roles (never trusting JWT claims)
+
+API Endpoints:
+  Auth (`/v1/auth`, 16 KB body limit, Cache-Control: no-store):
+    POST /v1/auth/register              Creates user (201 session or 202 verify)
+    POST /v1/auth/verify-email          Verifies tokenHash & starts session
+    POST /v1/auth/verify-email/resend   Resends verification email (202)
+    POST /v1/auth/sign-in               Email/password sign-in -> cookies + session
+    POST /v1/auth/refresh               Rotates single-use refresh cookie
+    POST /v1/auth/sign-out              Revokes session (local or global) & clears cookies
+    POST /v1/auth/password/forgot       Sends recovery link (202)
+    POST /v1/auth/password/reset        Verifies tokenHash, updates password,
+                                        revokes other sessions, starts new session
+    GET  /v1/auth/session               Returns current user, profile, expiry
+
+  Profile (`/v1/me/profile`, 16 KB body limit, Cache-Control: no-store):
+    GET   /v1/me/profile                Returns caller's profile & roles
+    PATCH /v1/me/profile                Updates `displayName` only (strict Zod)
+
+  Health:
+    GET /health                         Liveness, environment, uptime, timestamp
+    GET /health/db                      Runs `select 1` via postgres.js pool (503 on fail)
+
+Environment Validation (apps/api/src/config/env.ts):
+  - APP_ENV: 'development' | 'test' | 'production'
+  - In production, enforces DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY,
+    SUPABASE_PUBLISHABLE_KEY, and WEB_APP_URL.
+
+
+--------------------------------------------------------------------------------
+5. DATABASE & SECURITY ARCHITECTURE (supabase/ & @dewem/database)
+--------------------------------------------------------------------------------
+
+Database Engine: Hosted Supabase PostgreSQL
+Migrations: supabase/migrations/20261207120000_create_users_and_roles.sql
+SQL Tests:  supabase/tests/20261207120000_users_and_roles.test.sql
+
+Schema:
+  Enums:
+    - public.app_role       : 'member' | 'coach' | 'admin'
+    - public.account_status : 'active' | 'suspended'
+
+  Tables:
+    - public.profiles (id PK -> auth.users, display_name [1..50 trimmed],
+      status, created_at, updated_at)
+    - public.user_roles (PK (user_id, role), granted_by, granted_at;
+      CHECK granted_by <> user_id)
+    - public.user_role_events (append-only audit log of role grants/revocations)
+
+Triggers & Functions:
+  - `on_auth_user_created` -> `handle_new_user()` (SECURITY DEFINER):
+      Automatically inserts profile + default `'member'` role on auth.users insert.
+  - `profiles_set_updated_at` -> `set_updated_at()`
+  - `user_roles_prevent_update` -> blocks direct updates (must revoke/grant)
+  - `user_roles_audit` -> records inserts/deletes into `user_role_events`
+  - `has_role(required_role)` (SECURITY DEFINER): recursion-safe RLS helper
+
+Least-Privilege & RLS Model:
+  - Revokes all default `anon` / `authenticated` privileges.
+  - Grants `authenticated` ONLY:
+      * SELECT on `profiles`, `user_roles`, `user_role_events` (RLS-filtered)
+      * Column-level UPDATE (`display_name` ONLY) on `profiles`
+  - RLS restricts users to reading/updating their own profile and reading their
+    own roles; admins can read all profiles, roles, and role history.
+
+Compile-Time Schema Parity:
+  - `apps/api/src/lib/profiles.ts` asserts at compile time that
+    `Enums<'app_role'>` === `AppRole` and `Enums<'account_status'>` === `Profile['status']`.
+
+
+--------------------------------------------------------------------------------
+6. SHARED PACKAGES (packages/*)
+--------------------------------------------------------------------------------
+
+  - packages/validators (@dewem/validators):
+      Zod v4 schemas & inferred types for auth requests/responses, roles,
+      account status, and profiles.
+  - packages/utils (@dewem/utils):
+      Canonical `ERROR_DEFINITIONS`, `AppError`, `isApiErrorBody`, `validationError`,
+      and `fromSupabaseAuthError` mapper.
+  - packages/database (@dewem/database):
+      * `./src/env.ts`      : `getSupabasePublicEnv()`
+      * `./src/postgres.ts` : `createPostgresClient()` (prepare: false for Supabase
+                              transaction pooler port 6543) & `checkDatabaseHealth()`
+      * `./src/server.ts`   : `createSupabaseServerClient()` (@supabase/ssr) [unused]
+      * `./src/browser.ts`  : `createSupabaseBrowserClient()` (@supabase/ssr) [unused]
+      * `./src/database.types.ts` : Generated/maintained Supabase TypeScript types
+      * `./scripts/db.ts`   : Migration status/apply/test CLI scripts
+  - packages/auth (@dewem/auth):
+      `getAuthenticatedUser` / `requireAuthenticatedUser` helpers [currently unused]
+  - packages/ui (@dewem/ui):
+      `cn` class-merging helper (`clsx` + `tailwind-merge`)
+  - packages/config (@dewem/config):
+      Shared Prettier, ESLint (Next), and TypeScript presets
+
+
+--------------------------------------------------------------------------------
+7. ARCHITECTURAL ASSESSMENT & RECOMMENDED MODIFICATIONS
+--------------------------------------------------------------------------------
+
+OVERALL VERDICT:
+  Yes — this is a clean, security-conscious, well-layered architecture for an
+  early-sprint MVP. The separation between presentation (apps/web), business API
+  (apps/api), shared contracts (packages/*), and defense-in-depth SQL/RLS
+  (supabase/) is thoughtfully designed.
+
+  However, there are 8 concrete modifications you should consider before scaling
+  feature development and production deployment:
+
+[HIGH PRIORITY]
+
+1. Cross-Origin Cookie Risk in Production (SameSite=Lax + Separate Origins)
+   - Current state:
+     apps/web (e.g., https://app.example.com) calls apps/api (e.g.,
+     https://api.example.com or a different hosting domain) directly from the
+     browser using `HttpOnly; SameSite=Lax` cookies.
+   - Problem:
+     `SameSite=Lax` cookies work across subdomains of the SAME registrable site
+     (app.example.com -> api.example.com), OR on localhost. If you deploy
+     apps/web (e.g., Vercel) and apps/api (e.g., Render/Railway/Fly) on
+     DIFFERENT root domains, browsers treat requests as cross-site and will
+     silently drop `SameSite=Lax` cookies — breaking all auth.
+   - Recommendation:
+     Either (a) host both under the same parent domain (or put Next.js
+     rewrites / a reverse proxy in front so `/v1/*` shares the web origin), or
+     (b) avoid cross-site cookies altogether. Same-origin proxying also removes
+     CORS preflight latency.
+
+2. Single-Use Refresh Token Race Condition in `requestApi()`
+   - Current state:
+     `apps/web/src/lib/api-request.ts` retries on `SESSION_EXPIRED` by calling
+     `POST /v1/auth/refresh`, while `apps/api/src/routes/auth.ts` uses
+     single-use Supabase refresh tokens (`Each refresh token works once`).
+   - Problem:
+     If two client calls fire concurrently when the access token has just
+     expired (for example, `GET /v1/auth/session` and `GET /v1/me/profile`),
+     both receive `SESSION_EXPIRED` and both call `/v1/auth/refresh` with the
+     same refresh cookie. The second refresh call fails, clears the session
+     cookies on the server, and logs the user out unexpectedly.
+   - Recommendation:
+     Add a shared in-flight `refreshPromise` mutex in `apps/web/src/lib/api-request.ts`
+     so concurrent 401 `SESSION_EXPIRED` responses await a single refresh call
+     before retrying.
+
+3. Missing Rate Limiting on `apps/api` Endpoints
+   - Current state:
+     The API error contract defines `RATE_LIMITED` (429), and Supabase Auth
+     errors map to it, but `apps/api` itself has no rate-limiting middleware.
+   - Problem:
+     Endpoints like `/v1/auth/sign-in`, `/v1/auth/register`,
+     `/v1/auth/password/forgot`, and `/health/db` (which runs `select 1` against
+     Postgres) can be hammered directly without API-layer throttling.
+   - Recommendation:
+     Add Hono rate-limiting middleware (or edge/reverse-proxy rate limiting) on
+     auth and DB-backed endpoints before public launch.
+
+[MEDIUM PRIORITY]
+
+4. Missing HTTP Security Headers on `apps/api` and `apps/web`
+   - Current state:
+     Neither `apps/api/src/app.ts` nor `apps/web/next.config.ts` configures
+     standard HTTP security headers (`X-Content-Type-Options: nosniff`,
+     `X-Frame-Options`, `Referrer-Policy`, `Strict-Transport-Security`, CSP).
+   - Recommendation:
+     Enable `secureHeaders()` from `hono/secure-headers` on `apps/api` and add
+     standard security headers in `apps/web/next.config.ts`.
+
+5. OpenAPI Specification Maintained Manually in `apps/web` Instead of `apps/api`
+   - Current state:
+     The OpenAPI 3.0.3 document lives in `apps/web/src/lib/openapi.ts` and
+     `openapi-auth.ts`, disconnected from `apps/api` route definitions.
+   - Problem:
+     As Sprint 2+ adds training, nutrition, and progress endpoints in `apps/api`,
+     hand-edited specs inside `apps/web` will drift from actual API behavior.
+   - Recommendation:
+     Generate or serve the OpenAPI JSON from `apps/api` (e.g., using
+     `@hono/zod-openapi` with `@dewem/validators`) and have `/api-docs` read
+     from `apps/api`, or validate `apps/api` tests against the spec.
+
+6. Outdated Architecture Documentation & Unused Package Code
+   - Current state:
+     * `docs/ARCHITECTURE-GUIDE.md` (and `.fr.md`) still claims `apps/api` is
+       "README only, not implemented / framework TBD", even though the Hono API
+       is implemented and tested.
+     * `packages/auth` (`@dewem/auth`) and the `@supabase/ssr` clients in
+       `packages/database` (`server.ts`, `browser.ts`) are unused by both apps.
+     * `packages/ui` only exports `cn()` while UI components live in `apps/web`.
+   - Recommendation:
+     Update `docs/ARCHITECTURE-GUIDE.md` to reflect the Hono + Supabase API,
+     and decide whether to remove unused `@dewem/auth` and `@supabase/ssr`
+     helpers (since `apps/web` deliberately delegates all Supabase access to
+     `apps/api`).
+
+7. Missing Frontend Test Suite (`apps/web`)
+   - Current state:
+     `apps/api` has thorough Vitest tests (`apps/api/test/*.test.ts`),
+     `packages/utils` has `errors.test.ts`, and `supabase/tests/` has SQL tests,
+     but `apps/web` has no `test` script (only `lint`, `typecheck`, `build`).
+   - Recommendation:
+     Add Vitest + React Testing Library (and/or Playwright E2E) tests in
+     `apps/web` covering auth forms, `requestApi` refresh retry, `AuthGate`, and
+     `ProfileExperience`.
+
+[LOW PRIORITY / FUTURE SCALE]
+
+8. Client-Only Auth Gating (`AuthGate`) & API Process Coupling
+   - Current state:
+     All protected pages in `apps/web` render a loading spinner on the client
+     while `AccountRoleProvider` fetches `/v1/auth/session`.
+   - Recommendation:
+     Acceptable for Sprint 1, but as dashboard/training pages grow, consider
+     server-side session forwarding (when web & API share a domain/proxy) or
+     Next.js proxy middleware to eliminate client redirect flicker.
+   - Also note: in `apps/api/src/config/env.ts`, `DATABASE_URL` is required in
+     production even though it is only used by `/health/db` right now (all data
+     queries currently use PostgREST via `@supabase/server/core`). That is fine
+     as long as upcoming modules either use `getDb()` or PostgREST consistently.
+================================================================================

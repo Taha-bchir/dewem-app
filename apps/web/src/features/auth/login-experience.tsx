@@ -8,9 +8,8 @@ import { CheckCircle2, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAccountRole } from '@/features/authorization/account-role-provider';
+import { ApiClientError, getFieldErrorMap } from '@/lib/api-request';
 import {
-  AuthApiError,
-  getFieldErrorMap,
   getSafeRedirectPath,
   resendVerification,
   signIn,
@@ -23,7 +22,6 @@ import {
   AuthTextField,
 } from './auth-fields';
 import { AuthSplitShell } from './auth-split-shell';
-import { markOnboardingCompleted } from './onboarding-storage';
 
 export function LoginExperience() {
   const router = useRouter();
@@ -90,7 +88,7 @@ export function LoginExperience() {
     } catch (error) {
       setResendState('error');
       setResendMessage(
-        error instanceof AuthApiError
+        error instanceof ApiClientError
           ? error.message
           : 'Could not resend the verification email right now.',
       );
@@ -115,12 +113,11 @@ export function LoginExperience() {
     setIsSubmitting(true);
     try {
       const session = await signIn({ email: email.trim(), password });
-      markOnboardingCompleted();
       setSession(session);
       router.replace(redirectTo);
       router.refresh();
     } catch (error) {
-      if (error instanceof AuthApiError) {
+      if (error instanceof ApiClientError) {
         const fieldMap = getFieldErrorMap(error.fields);
         if (fieldMap.email) {
           setEmailError(fieldMap.email);
@@ -146,21 +143,20 @@ export function LoginExperience() {
   return (
     <AuthSplitShell
       title="Sign in to your account"
-      description="Enter your email and password to access your workspace"
-      showcaseImage="/images/onboarding-coaching.jpg"
-      showcaseImageAlt="A Dewem fitness coach guiding a member during training."
+      description="Welcome back — enter your details to continue your training."
+      badge="Sign In · مرحبا بيك"
     >
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         {showSignedOutNotice && !formError ? (
           <div
             role="status"
-            className="bg-accent text-accent-foreground flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm"
+            className="flex items-center gap-2.5 rounded-[14px] border border-[var(--fh-border)] bg-[var(--fh-surface-muted)] px-3.5 py-2.5 text-sm text-[var(--fh-text)]"
           >
             <CheckCircle2
-              className="text-primary size-4 shrink-0"
+              className="size-4 shrink-0 text-[#2FAD61]"
               aria-hidden="true"
             />
-            <span>You have been signed out.</span>
+            <span className="font-inter-tight">You have been signed out.</span>
           </div>
         ) : null}
 
@@ -175,7 +171,7 @@ export function LoginExperience() {
               setTouched((prev) => ({ ...prev, email: true }));
               setEmailError(validateEmailField(email));
             }}
-            placeholder="you@dewem.com"
+            placeholder="you@dewem.tn"
             autoComplete="email"
             maxLength={254}
             required
@@ -201,7 +197,7 @@ export function LoginExperience() {
             labelRight={
               <Link
                 href="/forgot-password"
-                className="text-primary text-xs font-medium hover:underline"
+                className="font-inter-tight text-xs font-medium text-[#C35439] hover:underline"
               >
                 Forgot your password?
               </Link>
@@ -219,7 +215,7 @@ export function LoginExperience() {
                     type="button"
                     onClick={() => void handleResendVerification()}
                     disabled={resendState === 'sending'}
-                    className="text-foreground hover:text-primary inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4 disabled:opacity-60"
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[var(--fh-text)] underline underline-offset-4 hover:text-[#C35439] disabled:opacity-60"
                   >
                     {resendState === 'sending' ? (
                       <>
@@ -234,10 +230,10 @@ export function LoginExperience() {
                     )}
                   </button>
                   {resendMessage ? (
-                    <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                    <p className="flex items-center gap-1.5 text-xs text-[var(--fh-text-secondary)]">
                       {resendState === 'sent' ? (
                         <CheckCircle2
-                          className="text-primary size-3.5 shrink-0"
+                          className="size-3.5 shrink-0 text-[#2FAD61]"
                           aria-hidden="true"
                         />
                       ) : null}
@@ -254,7 +250,7 @@ export function LoginExperience() {
           type="submit"
           size="lg"
           disabled={isSubmitting}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 w-full rounded-lg font-medium shadow-sm"
+          className="font-clash h-[54px] w-full cursor-pointer rounded-full bg-[#C35439] text-[16px] font-medium tracking-[-0.02em] text-white shadow-[0_8px_24px_rgba(195,84,57,0.24)] transition-colors hover:bg-[#b2472e]"
         >
           {isSubmitting ? (
             <>
@@ -268,20 +264,20 @@ export function LoginExperience() {
 
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <Separator />
+            <Separator className="bg-[var(--fh-border)]" />
           </div>
           <div className="relative flex justify-center text-[11px] uppercase">
-            <span className="bg-background text-muted-foreground px-2.5 tracking-wider">
+            <span className="bg-[var(--fh-surface)] px-3 tracking-wider text-[var(--fh-text-muted)]">
               Or
             </span>
           </div>
         </div>
 
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="font-inter-tight text-center text-sm text-[var(--fh-text-secondary)]">
           Don&apos;t have an account?{' '}
           <Link
             href={registerHref}
-            className="text-primary font-medium hover:underline"
+            className="font-medium text-[#C35439] hover:underline"
           >
             Create one
           </Link>

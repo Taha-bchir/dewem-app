@@ -12,17 +12,38 @@ import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAuthRoutes } from './routes/auth';
 import { createProfileRoutes } from './routes/profile';
+import { createRoutineRoutes } from './routes/routines';
+import { createSupabaseRoutineStore } from './routines/routine-store';
 
 export const app = new Hono();
 
 const webAppUrl = env.WEB_APP_URL ?? DEFAULT_WEB_APP_URL;
+
+const allowedOrigins = (() => {
+  const originUrl = new URL(webAppUrl);
+  const origins = [originUrl.origin];
+
+  if (env.APP_ENV === 'development') {
+    if (originUrl.hostname === 'localhost') {
+      const alt = new URL(originUrl.toString());
+      alt.hostname = '127.0.0.1';
+      origins.push(alt.origin);
+    } else if (originUrl.hostname === '127.0.0.1') {
+      const alt = new URL(originUrl.toString());
+      alt.hostname = 'localhost';
+      origins.push(alt.origin);
+    }
+  }
+
+  return origins;
+})();
 
 app.use('*', requestId());
 // Only the web app may call the API from a browser, with its session cookies.
 app.use(
   '*',
   cors({
-    origin: [new URL(webAppUrl).origin],
+    origin: allowedOrigins,
     credentials: true,
     allowMethods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowHeaders: ['Content-Type', 'Authorization'],
@@ -39,6 +60,7 @@ const supabase = {
 };
 const verifyAccessToken = createAccessTokenVerifier({ url: supabase.url });
 const profiles = createSupabaseProfileStore(supabase);
+const routines = createSupabaseRoutineStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -64,6 +86,15 @@ app.route(
 app.route(
   '/v1/me/profile',
   createProfileRoutes({ authorize, updateProfile: profiles.update, logger }),
+);
+app.route(
+  '/v1/routines',
+  createRoutineRoutes({
+    authorize,
+    listPublished: routines.listPublished,
+    getPublishedById: routines.getPublishedById,
+    logger,
+  }),
 );
 
 app.get('/health', (c) =>

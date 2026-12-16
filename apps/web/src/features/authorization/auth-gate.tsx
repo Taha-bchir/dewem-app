@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CircleAlert, LockKeyhole, RefreshCw } from 'lucide-react';
 
-import { DawemMark } from '@/components/dawem-logo';
 import { Button } from '@/components/ui/button';
+import { AuthPageLoading } from '@/features/auth/auth-page-loading';
 import { useAccountRole } from './account-role-provider';
 
 function buildLoginHref(pathname: string | null) {
@@ -37,15 +37,10 @@ export function AuthGate({
 
   if (status === 'loading') {
     return (
-      <main
-        className="bg-background text-foreground flex min-h-svh flex-col items-center justify-center gap-4 px-5"
-        role="status"
-      >
-        <div className="bg-primary/12 border-primary/25 flex size-14 animate-pulse items-center justify-center rounded-2xl border">
-          <DawemMark className="size-8" />
-        </div>
-        <p className="text-muted-foreground text-sm">Checking your session…</p>
-      </main>
+      <AuthPageLoading
+        label="Checking your session"
+        message="Checking your session…"
+      />
     );
   }
 

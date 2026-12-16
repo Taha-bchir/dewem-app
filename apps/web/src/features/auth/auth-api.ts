@@ -13,43 +13,28 @@ import {
   type SignInInput,
   type VerifyEmailInput,
 } from '@dewem/validators';
-import { ApiClientError, requestApi } from '@/lib/api-request';
-
-export { ApiClientError as AuthApiError };
-export type { FieldError as AuthFieldError } from '@dewem/utils';
+import { parseApiResponse, requestApi } from '@/lib/api-request';
 
 export type RegisterResult =
   | { kind: 'authenticated'; session: AuthSessionResponse }
   | { kind: 'verification_required'; message: string };
 
-function parseSessionPayload(payload: unknown, status: number) {
-  const parsed = authSessionResponseSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new ApiClientError(
-      'The authentication service returned an invalid session.',
-      { status },
-    );
-  }
-  return parsed.data;
-}
-
-function parseMessagePayload(payload: unknown, status: number) {
-  const parsed = authMessageResponseSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new ApiClientError(
-      'The authentication service returned an unexpected response.',
-      { status },
-    );
-  }
-  return parsed.data;
-}
+const INVALID_SESSION_MESSAGE =
+  'The authentication service returned an invalid session.';
+const UNEXPECTED_RESPONSE_MESSAGE =
+  'The authentication service returned an unexpected response.';
 
 export async function signIn(input: SignInInput): Promise<AuthSessionResponse> {
   const { response, payload } = await requestApi('/v1/auth/sign-in', {
     method: 'POST',
     body: input,
   });
-  return parseSessionPayload(payload, response.status);
+  return parseApiResponse(
+    authSessionResponseSchema,
+    payload,
+    response.status,
+    INVALID_SESSION_MESSAGE,
+  );
 }
 
 export async function registerAccount(
@@ -61,13 +46,23 @@ export async function registerAccount(
   });
 
   if (response.status === 202) {
-    const data = parseMessagePayload(payload, response.status);
+    const data = parseApiResponse(
+      authMessageResponseSchema,
+      payload,
+      response.status,
+      UNEXPECTED_RESPONSE_MESSAGE,
+    );
     return { kind: 'verification_required', message: data.message };
   }
 
   return {
     kind: 'authenticated',
-    session: parseSessionPayload(payload, response.status),
+    session: parseApiResponse(
+      authSessionResponseSchema,
+      payload,
+      response.status,
+      INVALID_SESSION_MESSAGE,
+    ),
   };
 }
 
@@ -78,7 +73,12 @@ export async function requestPasswordReset(
     method: 'POST',
     body: input,
   });
-  return parseMessagePayload(payload, response.status);
+  return parseApiResponse(
+    authMessageResponseSchema,
+    payload,
+    response.status,
+    UNEXPECTED_RESPONSE_MESSAGE,
+  );
 }
 
 export async function resetPassword(
@@ -88,7 +88,12 @@ export async function resetPassword(
     method: 'POST',
     body: input,
   });
-  return parseSessionPayload(payload, response.status);
+  return parseApiResponse(
+    authSessionResponseSchema,
+    payload,
+    response.status,
+    INVALID_SESSION_MESSAGE,
+  );
 }
 
 export async function verifyEmail(
@@ -98,7 +103,12 @@ export async function verifyEmail(
     method: 'POST',
     body: input,
   });
-  return parseSessionPayload(payload, response.status);
+  return parseApiResponse(
+    authSessionResponseSchema,
+    payload,
+    response.status,
+    INVALID_SESSION_MESSAGE,
+  );
 }
 
 export async function resendVerification(
@@ -111,7 +121,12 @@ export async function resendVerification(
       body: input,
     },
   );
-  return parseMessagePayload(payload, response.status);
+  return parseApiResponse(
+    authMessageResponseSchema,
+    payload,
+    response.status,
+    UNEXPECTED_RESPONSE_MESSAGE,
+  );
 }
 
 export async function signOut(everywhere = false): Promise<void> {
@@ -161,18 +176,6 @@ export function validateConfirmPasswordField(
     return 'Passwords do not match.';
   }
   return null;
-}
-
-export function getFieldErrorMap(
-  fields: readonly { field: string; message: string }[],
-): Record<string, string> {
-  const mapped: Record<string, string> = {};
-  for (const item of fields) {
-    if (!(item.field in mapped)) {
-      mapped[item.field] = item.message;
-    }
-  }
-  return mapped;
 }
 
 export function getSafeRedirectPath(

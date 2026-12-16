@@ -98,6 +98,165 @@ export type Database = {
         };
         Relationships: [];
       };
+      exercises: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          summary: string | null;
+          primary_muscle: string;
+          secondary_muscles: string[];
+          equipment: string;
+          difficulty: string;
+          instructions: string[];
+          safety_notes: string | null;
+          status: Database['public']['Enums']['content_status'];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          summary?: string | null;
+          primary_muscle: string;
+          secondary_muscles?: string[];
+          equipment?: string;
+          difficulty?: string;
+          instructions?: string[];
+          safety_notes?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          name?: string;
+          summary?: string | null;
+          primary_muscle?: string;
+          secondary_muscles?: string[];
+          equipment?: string;
+          difficulty?: string;
+          instructions?: string[];
+          safety_notes?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      routines: {
+        Row: {
+          id: string;
+          slug: string;
+          title: string;
+          summary: string | null;
+          goal: string | null;
+          level: string;
+          focus_area: string | null;
+          estimated_minutes: number | null;
+          equipment_required: string[];
+          coach_note: string | null;
+          status: Database['public']['Enums']['content_status'];
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          title: string;
+          summary?: string | null;
+          goal?: string | null;
+          level?: string;
+          focus_area?: string | null;
+          estimated_minutes?: number | null;
+          equipment_required?: string[];
+          coach_note?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          title?: string;
+          summary?: string | null;
+          goal?: string | null;
+          level?: string;
+          focus_area?: string | null;
+          estimated_minutes?: number | null;
+          equipment_required?: string[];
+          coach_note?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      routine_exercises: {
+        Row: {
+          id: string;
+          routine_id: string;
+          exercise_id: string;
+          sort_order: number;
+          sets: number | null;
+          reps: string | null;
+          duration_seconds: number | null;
+          rest_seconds: number | null;
+          tempo: string | null;
+          prescription_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          routine_id: string;
+          exercise_id: string;
+          sort_order: number;
+          sets?: number | null;
+          reps?: string | null;
+          duration_seconds?: number | null;
+          rest_seconds?: number | null;
+          tempo?: string | null;
+          prescription_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          routine_id?: string;
+          exercise_id?: string;
+          sort_order?: number;
+          sets?: number | null;
+          reps?: string | null;
+          duration_seconds?: number | null;
+          rest_seconds?: number | null;
+          tempo?: string | null;
+          prescription_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routine_exercises_routine_id_fkey';
+            columns: ['routine_id'];
+            isOneToOne: false;
+            referencedRelation: 'routines';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'routine_exercises_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -109,6 +268,7 @@ export type Database = {
     Enums: {
       app_role: 'member' | 'coach' | 'admin';
       account_status: 'active' | 'suspended';
+      content_status: 'draft' | 'published' | 'archived';
     };
     CompositeTypes: Record<string, never>;
   };

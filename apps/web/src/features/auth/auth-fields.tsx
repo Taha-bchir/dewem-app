@@ -47,7 +47,10 @@ export function AuthTextField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id} className="text-foreground text-sm font-medium">
+        <Label
+          htmlFor={id}
+          className="font-clash text-[14px] font-medium text-[var(--fh-text)]"
+        >
           {label}
         </Label>
         {labelRight}
@@ -67,21 +70,24 @@ export function AuthTextField({
         aria-invalid={hasError}
         aria-describedby={hasError ? errorId : hint ? hintId : undefined}
         className={cn(
-          'bg-muted/50 border-border/80 focus-visible:border-primary focus-visible:ring-primary/20 h-11 rounded-lg px-3.5 text-sm shadow-none transition-colors',
-          hasError && 'border-destructive focus-visible:ring-destructive/25',
+          'font-inter-tight h-[50px] rounded-[14px] border border-[var(--fh-border)] bg-[var(--fh-surface-input)] px-4 text-[15px] text-[var(--fh-text)] shadow-none transition-colors placeholder:text-[var(--fh-text-muted)] focus-visible:border-[#C35439] focus-visible:bg-[var(--fh-surface)] focus-visible:ring-0',
+          hasError && 'border-[#C35439] focus-visible:border-[#C35439]',
         )}
       />
 
       {hasError ? (
         <p
           id={errorId}
-          className="text-destructive text-xs leading-5"
+          className="font-inter-tight text-xs leading-5 text-[#C35439] dark:text-[#FF8A70]"
           role="alert"
         >
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-muted-foreground text-xs leading-5">
+        <p
+          id={hintId}
+          className="font-inter-tight text-xs leading-5 text-[var(--fh-text-muted)]"
+        >
           {hint}
         </p>
       ) : null}
@@ -114,7 +120,10 @@ export function AuthPasswordField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id} className="text-foreground text-sm font-medium">
+        <Label
+          htmlFor={id}
+          className="font-clash text-[14px] font-medium text-[var(--fh-text)]"
+        >
           {label}
         </Label>
         {labelRight}
@@ -135,8 +144,8 @@ export function AuthPasswordField({
           aria-invalid={hasError}
           aria-describedby={hasError ? errorId : hint ? hintId : undefined}
           className={cn(
-            'bg-muted/50 border-border/80 focus-visible:border-primary focus-visible:ring-primary/20 h-11 rounded-lg pl-3.5 pr-10 text-sm shadow-none transition-colors',
-            hasError && 'border-destructive focus-visible:ring-destructive/25',
+            'font-inter-tight h-[50px] rounded-[14px] border border-[var(--fh-border)] bg-[var(--fh-surface-input)] pr-11 pl-4 text-[15px] text-[var(--fh-text)] shadow-none transition-colors placeholder:text-[var(--fh-text-muted)] focus-visible:border-[#C35439] focus-visible:bg-[var(--fh-surface)] focus-visible:ring-0',
+            hasError && 'border-[#C35439] focus-visible:border-[#C35439]',
           )}
         />
         <button
@@ -145,7 +154,7 @@ export function AuthPasswordField({
           disabled={disabled}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute inset-y-1 right-1.5 flex w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2"
+          className="absolute inset-y-1.5 right-1.5 flex w-9 cursor-pointer items-center justify-center rounded-xl text-[var(--fh-text-muted)] transition-colors hover:text-[var(--fh-text)] focus-visible:outline-2 focus-visible:outline-[#C35439]"
         >
           {visible ? (
             <EyeOff className="size-4" aria-hidden="true" />
@@ -158,13 +167,16 @@ export function AuthPasswordField({
       {hasError ? (
         <p
           id={errorId}
-          className="text-destructive text-xs leading-5"
+          className="font-inter-tight text-xs leading-5 text-[#C35439] dark:text-[#FF8A70]"
           role="alert"
         >
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-muted-foreground text-xs leading-5">
+        <p
+          id={hintId}
+          className="font-inter-tight text-xs leading-5 text-[var(--fh-text-muted)]"
+        >
           {hint}
         </p>
       ) : null}
@@ -183,11 +195,11 @@ export function AuthAlertBanner({
     <div
       role="alert"
       aria-live="polite"
-      className="border-destructive/25 bg-destructive/10 text-destructive flex flex-col gap-2 rounded-lg border px-3.5 py-3 text-sm"
+      className="flex flex-col gap-2 rounded-[16px] border border-[#C35439]/30 bg-[#C35439]/10 px-4 py-3 text-sm text-[#9E351D] dark:text-[#FF9D87]"
     >
       <div className="flex items-start gap-2.5">
         <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span className="leading-5">{message}</span>
+        <span className="font-inter-tight leading-5">{message}</span>
       </div>
       {action ? <div className="pl-6.5">{action}</div> : null}
     </div>

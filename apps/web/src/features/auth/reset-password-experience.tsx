@@ -8,15 +8,14 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@dewem/validators';
 
 import { Button } from '@/components/ui/button';
 import { useAccountRole } from '@/features/authorization/account-role-provider';
+import { ApiClientError } from '@/lib/api-request';
 import {
-  AuthApiError,
   resetPassword,
   validateConfirmPasswordField,
   validateNewPasswordField,
 } from './auth-api';
 import { AuthAlertBanner, AuthPasswordField } from './auth-fields';
 import { AuthSplitShell } from './auth-split-shell';
-import { markOnboardingCompleted } from './onboarding-storage';
 
 export function ResetPasswordExperience() {
   const router = useRouter();
@@ -63,12 +62,11 @@ export function ResetPasswordExperience() {
     setIsSubmitting(true);
     try {
       const session = await resetPassword({ tokenHash, password });
-      markOnboardingCompleted();
       setSession(session);
       setIsComplete(true);
     } catch (error) {
       setFormError(
-        error instanceof AuthApiError
+        error instanceof ApiClientError
           ? error.message
           : 'Unable to reset your password right now. Request a new link and try again.',
       );
@@ -93,38 +91,40 @@ export function ResetPasswordExperience() {
             ? 'Enter a new password for your Dewem account'
             : 'This password reset link is incomplete or has expired'
       }
-      showcaseImage="/images/onboarding-coaching.jpg"
-      showcaseImageAlt="A Dewem coach guiding an athlete during training."
     >
       {!hasValidLink ? (
-        <div className="bg-card space-y-5 rounded-xl border p-6 text-center shadow-sm">
-          <div className="bg-destructive/10 text-destructive mx-auto flex size-12 items-center justify-center rounded-full">
+        <div className="space-y-5 rounded-[20px] border border-[var(--fh-border)] bg-[var(--fh-surface-alt)] p-6 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#C35439]/12 text-[#C35439]">
             <CircleAlert className="size-6" aria-hidden="true" />
           </div>
-          <p className="text-muted-foreground text-sm leading-6">
+          <p className="font-inter-tight text-sm leading-6 text-[var(--fh-text-secondary)]">
             Open the link from your email again, or request a new password reset
             email.
           </p>
           <div className="flex flex-col gap-2.5">
-            <Button asChild size="lg" className="h-11 rounded-lg font-medium">
+            <Button
+              asChild
+              size="lg"
+              className="font-clash h-[52px] rounded-full bg-[#C35439] font-medium text-white hover:bg-[#b2472e]"
+            >
               <Link href="/forgot-password">Request a new link</Link>
             </Button>
             <Button
               asChild
               variant="outline"
               size="lg"
-              className="h-11 rounded-lg"
+              className="font-clash h-[50px] rounded-full border-[var(--fh-border)] bg-[var(--fh-surface)] text-[var(--fh-text)] hover:bg-[var(--fh-surface-muted)]"
             >
               <Link href="/login">Back to sign in</Link>
             </Button>
           </div>
         </div>
       ) : isComplete ? (
-        <div className="bg-card space-y-5 rounded-xl border p-6 text-center shadow-sm">
-          <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-full">
+        <div className="space-y-5 rounded-[20px] border border-[var(--fh-border)] bg-[var(--fh-surface-alt)] p-6 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#2FAD61]/14 text-[#2FAD61]">
             <CheckCircle2 className="size-6" aria-hidden="true" />
           </div>
-          <p className="text-muted-foreground text-sm leading-6">
+          <p className="font-inter-tight text-sm leading-6 text-[var(--fh-text-secondary)]">
             Your Dewem session is active and ready.
           </p>
           <Button
@@ -134,7 +134,7 @@ export function ResetPasswordExperience() {
               router.push('/');
               router.refresh();
             }}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 w-full rounded-lg font-medium"
+            className="font-clash h-[54px] w-full cursor-pointer rounded-full bg-[#C35439] font-medium text-white hover:bg-[#b2472e]"
           >
             Continue to workspace
           </Button>
@@ -221,7 +221,7 @@ export function ResetPasswordExperience() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 w-full rounded-lg font-medium shadow-sm"
+            className="font-clash h-[54px] w-full cursor-pointer rounded-full bg-[#C35439] text-[16px] font-medium tracking-[-0.02em] text-white shadow-[0_8px_24px_rgba(195,84,57,0.24)] transition-colors hover:bg-[#b2472e]"
           >
             {isSubmitting ? (
               <>

@@ -10,6 +10,11 @@ import {
   profilePaths,
   profileTag,
 } from './openapi-auth';
+import {
+  routinePaths,
+  routineSchemas,
+  routinesTag,
+} from './openapi-routines';
 
 const errorCodeTable = ERROR_CODES.map(
   (code) =>
@@ -51,10 +56,12 @@ export const openApiDocument: OpenAPIV3.Document = {
     { name: 'System', description: 'Service status endpoints' },
     authTag,
     profileTag,
+    routinesTag,
   ],
   paths: {
     ...authPaths,
     ...profilePaths,
+    ...routinePaths,
     '/api/health': {
       get: {
         servers: [{ url: '/', description: 'Dewem web application' }],
@@ -247,6 +254,7 @@ export const openApiDocument: OpenAPIV3.Document = {
         },
       },
       ...authSchemas,
+      ...routineSchemas,
     },
     responses: {
       NotFound: errorResponse('No route or resource matches the request.'),

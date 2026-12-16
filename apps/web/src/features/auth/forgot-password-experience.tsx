@@ -5,11 +5,8 @@ import Link from 'next/link';
 import { CheckCircle2, LoaderCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  AuthApiError,
-  requestPasswordReset,
-  validateEmailField,
-} from './auth-api';
+import { ApiClientError } from '@/lib/api-request';
+import { requestPasswordReset, validateEmailField } from './auth-api';
 import { AuthAlertBanner, AuthTextField } from './auth-fields';
 import { AuthSplitShell } from './auth-split-shell';
 
@@ -39,7 +36,7 @@ export function ForgotPasswordExperience() {
       setSuccessMessage(response.message);
     } catch (error) {
       setFormError(
-        error instanceof AuthApiError
+        error instanceof ApiClientError
           ? error.message
           : 'Unable to send reset link right now. Please try again.',
       );
@@ -56,21 +53,20 @@ export function ForgotPasswordExperience() {
           ? successMessage
           : 'Enter your email address and we will send you a recovery link'
       }
-      showcaseImage="/images/onboarding-nutrition.jpg"
-      showcaseImageAlt="A fresh balanced meal prepared for everyday energy."
+      badge="Recovery · استرجاع الحساب"
     >
       {successMessage ? (
-        <div className="bg-card space-y-5 rounded-xl border p-6 text-center shadow-sm">
-          <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-full">
+        <div className="space-y-5 rounded-[20px] border border-[var(--fh-border)] bg-[var(--fh-surface-alt)] p-6 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#C35439]/12 text-[#C35439]">
             <CheckCircle2 className="size-6" aria-hidden="true" />
           </div>
-          <p className="text-muted-foreground text-sm leading-6">
+          <p className="font-inter-tight text-sm leading-6 text-[var(--fh-text-secondary)]">
             Open the link in your email to choose a new password.
           </p>
           <Button
             asChild
             size="lg"
-            className="h-11 w-full rounded-lg font-medium"
+            className="font-clash h-[52px] w-full rounded-full bg-[#C35439] font-medium text-white hover:bg-[#b2472e]"
           >
             <Link href="/login">Back to sign in</Link>
           </Button>
@@ -93,7 +89,7 @@ export function ForgotPasswordExperience() {
               setTouched(true);
               setEmailError(validateEmailField(email));
             }}
-            placeholder="you@dewem.com"
+            placeholder="you@dewem.tn"
             autoComplete="email"
             maxLength={254}
             required
@@ -107,7 +103,7 @@ export function ForgotPasswordExperience() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 w-full rounded-lg font-medium shadow-sm"
+            className="font-clash h-[54px] w-full cursor-pointer rounded-full bg-[#C35439] text-[16px] font-medium tracking-[-0.02em] text-white shadow-[0_8px_24px_rgba(195,84,57,0.24)] transition-colors hover:bg-[#b2472e]"
           >
             {isSubmitting ? (
               <>
@@ -119,11 +115,11 @@ export function ForgotPasswordExperience() {
             )}
           </Button>
 
-          <p className="text-muted-foreground text-center text-sm">
+          <p className="font-inter-tight text-center text-sm text-[var(--fh-text-secondary)]">
             Remembered your password?{' '}
             <Link
               href="/login"
-              className="text-primary font-medium hover:underline"
+              className="font-medium text-[#C35439] hover:underline"
             >
               Sign in
             </Link>

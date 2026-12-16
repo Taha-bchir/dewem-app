@@ -1,11 +1,10 @@
-import { WorkspaceFeaturePage } from '@/components/workspace-feature-page';
+import { WorkspaceShell } from '@/components/workspace-shell';
+import { RoutineLibraryExperience } from '@/features/routines/routine-library-experience';
 
 export default function TrainPage() {
   return (
-    <WorkspaceFeaturePage
-      title="Train"
-      description="Explore exercises and programs, then keep your workouts organized."
-      features={['Exercise library', 'Training programs', 'Workout history']}
-    />
+    <WorkspaceShell>
+      <RoutineLibraryExperience />
+    </WorkspaceShell>
   );
 }

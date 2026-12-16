@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 import { useAccountRole } from '@/features/authorization/account-role-provider';
 import { getVisibleWorkspaceNavigation } from '@/lib/workspace-navigation';
+import { cn } from '@/lib/utils';
 
 export function MobileNavigation() {
   const pathname = usePathname();
@@ -14,7 +15,7 @@ export function MobileNavigation() {
   return (
     <nav
       aria-label="Main navigation"
-      className="bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 bottom-0 z-40 border-t px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-8px_24px_-20px_var(--foreground)] backdrop-blur md:hidden"
+      className="bg-background/95 border-border fixed inset-x-0 bottom-0 z-40 border-t px-1 pb-[max(env(safe-area-inset-bottom),0.35rem)] pt-0 backdrop-blur-md md:hidden"
     >
       <ul className="mx-auto flex max-w-xl">
         {navigation.map(({ href, icon: Icon, label }) => {
@@ -25,13 +26,21 @@ export function MobileNavigation() {
               <Link
                 href={href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`focus-visible:outline-ring flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                className={cn(
+                  'focus-visible:outline-ring relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 pt-1.5 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
                   isActive
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                    ? 'text-primary font-semibold'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
               >
-                <Icon aria-hidden="true" className="size-5" />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'bg-primary absolute inset-x-3 top-0 h-0.5 transition-transform duration-200',
+                    isActive ? 'scale-x-100' : 'scale-x-0',
+                  )}
+                />
+                <Icon aria-hidden="true" className="size-4" />
                 <span>{label}</span>
               </Link>
             </li>

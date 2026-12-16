@@ -6,6 +6,7 @@ import { CircleAlert, LogOut } from 'lucide-react';
 
 import { AppSidebar } from '@/components/app-sidebar';
 import { MobileNavigation } from '@/components/mobile-navigation';
+import { PrecisionReticle } from '@/components/precision-motion';
 import { ThemeToggle } from '@/components/theme-toggle';
 import {
   Breadcrumb,
@@ -20,7 +21,8 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { AuthApiError, signOut } from '@/features/auth/auth-api';
+import { signOut } from '@/features/auth/auth-api';
+import { ApiClientError } from '@/lib/api-request';
 import { AuthGate } from '@/features/authorization/auth-gate';
 import {
   getRoleLabel,
@@ -37,7 +39,9 @@ function AuthenticatedWorkspaceShell({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const currentPage = workspaceNavigation.find(
-    (item) => item.href === pathname,
+    (item) =>
+      item.href === pathname ||
+      (item.href !== '/' && pathname.startsWith(`${item.href}/`)),
   );
   const roleLabel = roles.map(getRoleLabel).join(', ');
 
@@ -51,7 +55,7 @@ function AuthenticatedWorkspaceShell({
       router.refresh();
     } catch (error) {
       setSignOutError(
-        error instanceof AuthApiError
+        error instanceof ApiClientError
           ? error.message
           : 'Could not reach the server to sign out. Please try again.',
       );
@@ -60,13 +64,14 @@ function AuthenticatedWorkspaceShell({
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider className="bg-precision-grid relative">
+      <PrecisionReticle />
       <AppSidebar
         onSignOutAllDevices={() => void handleSignOut(true)}
         isSigningOut={isSigningOut}
       />
-      <SidebarInset>
-        <header className="bg-background/95 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+      <SidebarInset className="bg-transparent">
+        <header className="bg-background/90 border-border sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4 backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger
               className="-ml-1 hidden md:inline-flex"
@@ -79,7 +84,7 @@ function AuthenticatedWorkspaceShell({
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbPage>
+                  <BreadcrumbPage className="font-mono text-xs uppercase tracking-[0.14em]">
                     {currentPage?.label ?? 'DAWEM'}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
@@ -87,7 +92,8 @@ function AuthenticatedWorkspaceShell({
             </Breadcrumb>
           </div>
           <div className="flex items-center gap-2">
-            <span className="bg-muted text-muted-foreground rounded-full px-3 py-1.5 text-xs font-medium">
+            <span className="border-border bg-card text-muted-foreground inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
+              <span className="bg-primary size-1.5 rounded-full" />
               {roleLabel || 'Role unavailable'}
             </span>
             <Button
@@ -97,6 +103,7 @@ function AuthenticatedWorkspaceShell({
               onClick={() => void handleSignOut(false)}
               disabled={isSigningOut}
               aria-label="Sign out"
+              className="font-mono text-[11px] uppercase tracking-wider"
             >
               <LogOut aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -110,7 +117,7 @@ function AuthenticatedWorkspaceShell({
         {signOutError ? (
           <div
             role="alert"
-            className="border-destructive/25 bg-destructive/10 text-destructive mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm sm:mx-6"
+            className="border-destructive/25 bg-destructive/10 text-destructive mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border px-4 py-3 text-sm sm:mx-6"
           >
             <div className="flex items-center gap-2">
               <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
@@ -128,7 +135,12 @@ function AuthenticatedWorkspaceShell({
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 pb-20 md:pb-0">{children}</div>
+        <div
+          key={pathname}
+          className="animate-precision-enter min-h-0 flex-1 pb-20 md:pb-0"
+        >
+          {children}
+        </div>
       </SidebarInset>
       <MobileNavigation />
     </SidebarProvider>

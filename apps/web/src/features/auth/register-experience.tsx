@@ -19,9 +19,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useAccountRole } from '@/features/authorization/account-role-provider';
+import { ApiClientError, getFieldErrorMap } from '@/lib/api-request';
 import {
-  AuthApiError,
-  getFieldErrorMap,
   getSafeRedirectPath,
   registerAccount,
   resendVerification,
@@ -36,7 +35,6 @@ import {
   AuthTextField,
 } from './auth-fields';
 import { AuthSplitShell } from './auth-split-shell';
-import { markOnboardingCompleted } from './onboarding-storage';
 
 export function RegisterExperience() {
   const router = useRouter();
@@ -190,8 +188,6 @@ export function RegisterExperience() {
         ...(trimmedName ? { displayName: trimmedName } : {}),
       });
 
-      markOnboardingCompleted();
-
       if (result.kind === 'authenticated') {
         setSession(result.session);
         router.replace(redirectTo);
@@ -201,7 +197,7 @@ export function RegisterExperience() {
 
       setVerificationMessage(result.message);
     } catch (error) {
-      if (error instanceof AuthApiError) {
+      if (error instanceof ApiClientError) {
         const fieldMap = getFieldErrorMap(error.fields);
         if (fieldMap.displayName || fieldMap.email || fieldMap.password) {
           setErrors((prev) => ({
@@ -235,7 +231,7 @@ export function RegisterExperience() {
       setResendMessage(response.message);
     } catch (error) {
       setResendMessage(
-        error instanceof AuthApiError
+        error instanceof ApiClientError
           ? error.message
           : 'Could not resend verification email right now.',
       );
@@ -254,23 +250,24 @@ export function RegisterExperience() {
       <AuthSplitShell
         title="Check your email"
         description={verificationMessage}
-        showcaseImage="/images/onboarding-strength.jpg"
-        showcaseImageAlt="An athlete preparing for a barbell strength exercise."
+        badge="Verify Email · تأكيد البريد"
       >
-        <div className="bg-card space-y-5 rounded-xl border p-6 shadow-sm">
-          <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-full">
+        <div className="space-y-5 rounded-[20px] border border-[var(--fh-border)] bg-[var(--fh-surface-alt)] p-6">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#C35439]/12 text-[#C35439]">
             <Mail className="size-6" aria-hidden="true" />
           </div>
-          <p className="text-muted-foreground text-center text-sm leading-6">
+          <p className="font-inter-tight text-center text-sm leading-6 text-[var(--fh-text-secondary)]">
             Open the verification link sent to{' '}
-            <span className="text-foreground font-medium">{email.trim()}</span>{' '}
+            <span className="font-medium text-[var(--fh-text)]">
+              {email.trim()}
+            </span>{' '}
             to activate your Dewem account.
           </p>
 
           {resendMessage ? (
-            <p className="bg-accent text-accent-foreground flex items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs leading-5">
+            <p className="flex items-center justify-center gap-2 rounded-[14px] bg-[var(--fh-surface-muted)] px-3.5 py-2.5 text-xs leading-5 text-[var(--fh-text)]">
               <CheckCircle2
-                className="text-primary size-4 shrink-0"
+                className="size-4 shrink-0 text-[#2FAD61]"
                 aria-hidden="true"
               />
               <span>{resendMessage}</span>
@@ -278,7 +275,11 @@ export function RegisterExperience() {
           ) : null}
 
           <div className="flex flex-col gap-2.5">
-            <Button asChild size="lg" className="h-11 rounded-lg font-medium">
+            <Button
+              asChild
+              size="lg"
+              className="font-clash h-[52px] rounded-full bg-[#C35439] font-medium text-white hover:bg-[#b2472e]"
+            >
               <Link href="/login">Back to sign in</Link>
             </Button>
             <Button
@@ -287,7 +288,7 @@ export function RegisterExperience() {
               size="lg"
               disabled={isResending}
               onClick={() => void handleResend()}
-              className="h-11 rounded-lg"
+              className="font-clash h-[50px] cursor-pointer rounded-full border-[var(--fh-border)] bg-[var(--fh-surface)] text-[var(--fh-text)] hover:bg-[var(--fh-surface-muted)]"
             >
               {isResending ? (
                 <>
@@ -307,45 +308,54 @@ export function RegisterExperience() {
   return (
     <AuthSplitShell
       title="Create a new account"
-      description="Fill out the form below to get started"
-      showcaseImage="/images/onboarding-strength.jpg"
-      showcaseImageAlt="An athlete preparing for a barbell strength exercise."
+      description="Start your transformation with Dewem in two quick steps."
+      badge="Join Dewem · يلاّ نبداو"
     >
       {/* Step Indicator */}
-      <div className="flex items-center justify-center gap-2.5">
+      <div className="mb-6 flex items-center justify-center gap-2.5">
         <div
-          className={`flex items-center gap-2 ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}
+          className={`flex items-center gap-2 ${
+            step >= 1 ? 'text-[#C35439]' : 'text-[var(--fh-text-muted)]'
+          }`}
         >
           <span
-            className={`flex size-7 items-center justify-center rounded-full border text-xs font-semibold ${
+            className={`font-clash flex size-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
               step >= 1
-                ? 'bg-primary border-primary text-primary-foreground'
-                : 'border-muted-foreground/50'
+                ? 'border-[#C35439] bg-[#C35439] text-white'
+                : 'border-[var(--fh-border)]'
             }`}
           >
             1
           </span>
-          <span className="text-xs font-medium sm:text-sm">Basic Info</span>
+          <span className="font-clash text-xs font-medium sm:text-sm">
+            Basic Info
+          </span>
         </div>
 
         <div
-          className={`h-px w-10 ${step >= 2 ? 'bg-primary' : 'bg-border'}`}
+          className={`h-px w-10 transition-colors ${
+            step >= 2 ? 'bg-[#C35439]' : 'bg-[var(--fh-border)]'
+          }`}
           aria-hidden="true"
         />
 
         <div
-          className={`flex items-center gap-2 ${step >= 2 ? 'text-primary' : 'text-muted-foreground'}`}
+          className={`flex items-center gap-2 ${
+            step >= 2 ? 'text-[#C35439]' : 'text-[var(--fh-text-muted)]'
+          }`}
         >
           <span
-            className={`flex size-7 items-center justify-center rounded-full border text-xs font-semibold ${
+            className={`font-clash flex size-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
               step >= 2
-                ? 'bg-primary border-primary text-primary-foreground'
-                : 'border-muted-foreground/50'
+                ? 'border-[#C35439] bg-[#C35439] text-white'
+                : 'border-[var(--fh-border)]'
             }`}
           >
             2
           </span>
-          <span className="text-xs font-medium sm:text-sm">Password</span>
+          <span className="font-clash text-xs font-medium sm:text-sm">
+            Password
+          </span>
         </div>
       </div>
 
@@ -365,7 +375,7 @@ export function RegisterExperience() {
                   validateDisplayNameField(displayName),
                 );
               }}
-              placeholder="Enter your name"
+              placeholder="Amine Ben Salah"
               autoComplete="name"
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               disabled={isSubmitting}
@@ -382,7 +392,7 @@ export function RegisterExperience() {
                 setTouched((prev) => ({ ...prev, email: true }));
                 setFieldError('email', validateEmailField(email));
               }}
-              placeholder="you@dewem.com"
+              placeholder="you@dewem.tn"
               autoComplete="email"
               maxLength={254}
               required
@@ -393,7 +403,7 @@ export function RegisterExperience() {
             <Button
               type="submit"
               size="lg"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 w-full rounded-lg font-medium shadow-sm"
+              className="font-clash h-[54px] w-full cursor-pointer rounded-full bg-[#C35439] text-[16px] font-medium tracking-[-0.02em] text-white shadow-[0_8px_24px_rgba(195,84,57,0.24)] transition-colors hover:bg-[#b2472e]"
             >
               Continue
               <ChevronRight className="size-4" aria-hidden="true" />
@@ -451,7 +461,7 @@ export function RegisterExperience() {
                   setStep(1);
                 }}
                 disabled={isSubmitting}
-                className="bg-muted/50 h-11 flex-1 rounded-lg"
+                className="font-clash h-[54px] flex-1 cursor-pointer rounded-full border-[var(--fh-border)] bg-[var(--fh-surface-muted)] text-[var(--fh-text)] hover:bg-[var(--fh-border)]"
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
                 Back
@@ -460,7 +470,7 @@ export function RegisterExperience() {
                 type="submit"
                 size="lg"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 flex-1 rounded-lg font-medium shadow-sm"
+                className="font-clash h-[54px] flex-1 cursor-pointer rounded-full bg-[#C35439] text-[16px] font-medium tracking-[-0.02em] text-white shadow-[0_8px_24px_rgba(195,84,57,0.24)] transition-colors hover:bg-[#b2472e]"
               >
                 {isSubmitting ? (
                   <>
@@ -477,20 +487,20 @@ export function RegisterExperience() {
 
         <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <Separator />
+            <Separator className="bg-[var(--fh-border)]" />
           </div>
           <div className="relative flex justify-center text-[11px] uppercase">
-            <span className="bg-background text-muted-foreground px-2.5 tracking-wider">
+            <span className="bg-[var(--fh-surface)] px-3 tracking-wider text-[var(--fh-text-muted)]">
               Or
             </span>
           </div>
         </div>
 
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="font-inter-tight text-center text-sm text-[var(--fh-text-secondary)]">
           Already have an account?{' '}
           <Link
             href={loginHref}
-            className="text-primary font-medium hover:underline"
+            className="font-medium text-[#C35439] hover:underline"
           >
             Sign in
           </Link>

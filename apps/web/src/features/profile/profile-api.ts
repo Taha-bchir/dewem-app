@@ -4,28 +4,24 @@ import {
   type Profile,
   type UpdateProfileInput,
 } from '@dewem/validators';
-import { ApiClientError, requestApi } from '@/lib/api-request';
+import { parseApiResponse, requestApi } from '@/lib/api-request';
 
-export { ApiClientError as ProfileApiError };
 export type { Profile, UpdateProfileInput };
 
-function parseProfile(payload: unknown, status: number): Profile {
-  const parsed = profileSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw new ApiClientError(
-      'The profile service returned an invalid profile response.',
-      { status },
-    );
-  }
-  return parsed.data;
-}
+const INVALID_PROFILE_MESSAGE =
+  'The profile service returned an invalid profile response.';
 
 export async function getProfile(): Promise<Profile> {
   const { response, payload } = await requestApi('/v1/me/profile', {
     method: 'GET',
     retryOnExpiredSession: true,
   });
-  return parseProfile(payload, response.status);
+  return parseApiResponse(
+    profileSchema,
+    payload,
+    response.status,
+    INVALID_PROFILE_MESSAGE,
+  );
 }
 
 export async function updateProfile(
@@ -37,5 +33,10 @@ export async function updateProfile(
     body: validated,
     retryOnExpiredSession: true,
   });
-  return parseProfile(payload, response.status);
+  return parseApiResponse(
+    profileSchema,
+    payload,
+    response.status,
+    INVALID_PROFILE_MESSAGE,
+  );
 }

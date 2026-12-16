@@ -152,3 +152,32 @@ export async function requestApi(
 
   return result;
 }
+
+export function parseApiResponse<T>(
+  schema: {
+    safeParse: (
+      input: unknown,
+    ) => { success: true; data: T } | { success: false };
+  },
+  payload: unknown,
+  status: number,
+  errorMessage: string,
+): T {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiClientError(errorMessage, { status });
+  }
+  return parsed.data;
+}
+
+export function getFieldErrorMap(
+  fields: readonly FieldError[],
+): Record<string, string> {
+  const mapped: Record<string, string> = {};
+  for (const item of fields) {
+    if (!(item.field in mapped)) {
+      mapped[item.field] = item.message;
+    }
+  }
+  return mapped;
+}
