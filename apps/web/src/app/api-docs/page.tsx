@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function ApiDocsPage() {
   return (
-    <main className="min-h-screen">
-      <header className="border-border bg-card border-b">
+    <main className="bg-background text-foreground min-h-screen">
+      <header className="border-border bg-background border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link
             className="focus-visible:outline-ring flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -24,7 +24,7 @@ export default function ApiDocsPage() {
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <a
-              className="text-dewem-muted hover:text-dewem-teal focus-visible:outline-dewem-teal text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="text-muted-foreground hover:text-primary focus-visible:outline-primary text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               href="/"
             >
               Back to home
@@ -34,11 +34,11 @@ export default function ApiDocsPage() {
       </header>
       <section className="mx-auto max-w-6xl px-2 py-6 sm:px-8 sm:py-10">
         <div className="mb-5 px-3 sm:px-0">
-          <p className="text-dewem-teal text-sm font-medium">Developer tools</p>
-          <h1 className="text-dewem-ink mt-1 text-2xl font-semibold tracking-tight">
+          <p className="text-primary text-sm font-medium">Developer tools</p>
+          <h1 className="text-foreground mt-1 text-2xl font-semibold tracking-tight">
             API documentation
           </h1>
-          <p className="text-dewem-muted mt-2 text-sm leading-6">
+          <p className="text-muted-foreground mt-2 text-sm leading-6">
             Explore the documented HTTP endpoints and response contracts.
           </p>
         </div>
