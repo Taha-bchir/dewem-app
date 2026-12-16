@@ -55,7 +55,8 @@ const en = {
       'The demo role currently selected does not have access to this area. Switch to the matching demo role to continue.',
     switchRole: 'Switch demo role',
     confirmTitle: 'Please confirm',
-    confirmBody: 'This action is sensitive and will be recorded in the audit log.',
+    confirmBody:
+      'This action is sensitive and will be recorded in the audit log.',
     units: {
       kg: 'kg',
       cm: 'cm',
@@ -173,12 +174,15 @@ const en = {
     signInTitle: 'Welcome back',
     signInBody: 'Sign in to continue your journey.',
     registerTitle: 'Create your DEWEM account',
-    registerBody: 'Adults aged 18 and over. Your training, your data, your pace.',
+    registerBody:
+      'Adults aged 18 and over. Your training, your data, your pace.',
     forgotTitle: 'Reset your password',
     forgotBody: 'Enter your email and we will send a secure reset link.',
-    forgotSent: 'If an account exists for this address, a reset link is on its way.',
+    forgotSent:
+      'If an account exists for this address, a reset link is on its way.',
     verifyTitle: 'Verify your email',
-    verifyBody: 'We sent a verification link to your inbox. Confirm it to unlock your member space.',
+    verifyBody:
+      'We sent a verification link to your inbox. Confirm it to unlock your member space.',
     fullName: 'Full name',
     email: 'Email address',
     password: 'Password',
@@ -195,9 +199,11 @@ const en = {
     submitForgot: 'Send reset link',
     submitting: 'Working…',
     demoAccount: 'Demo account',
-    demoAccountBody: 'Choose a demo role to preview each workspace. Real authentication is not connected yet.',
+    demoAccountBody:
+      'Choose a demo role to preview each workspace. Real authentication is not connected yet.',
     demoRoleLabel: 'Demo role',
-    providerNotice: 'Supabase Auth integration point. Sign-in is simulated until the provider is configured.',
+    providerNotice:
+      'Supabase Auth integration point. Sign-in is simulated until the provider is configured.',
     emailSent: 'Check your inbox to verify your email address.',
     invalidCredentials: 'Email or password is incorrect.',
     ageNotice: 'DEWEM is available to adults aged 18 and over.',
@@ -236,11 +242,21 @@ const en = {
     heroImageAlt: 'Athlete training with a barbell in a dark modern gym',
     heroStats: 'Demo figures for illustration only',
     howTitle: 'How DEWEM works',
-    howBody: 'A simple loop that turns goals into sessions you actually finish.',
+    howBody:
+      'A simple loop that turns goals into sessions you actually finish.',
     how: [
-      { title: 'Tell us your goals', body: 'A short onboarding captures your goal, experience, equipment and schedule.' },
-      { title: 'Train with a plan', body: 'Get a programme built for home, gym or mixed training, with a guided player.' },
-      { title: 'Review and adjust', body: 'Track measurements and progress. Your coach reviews the data and adapts the plan.' },
+      {
+        title: 'Tell us your goals',
+        body: 'A short onboarding captures your goal, experience, equipment and schedule.',
+      },
+      {
+        title: 'Train with a plan',
+        body: 'Get a programme built for home, gym or mixed training, with a guided player.',
+      },
+      {
+        title: 'Review and adjust',
+        body: 'Track measurements and progress. Your coach reviews the data and adapts the plan.',
+      },
     ],
     discoverTitle: 'Discover your training experience',
     discoverBody: 'Answer three questions and see where to begin.',
@@ -250,7 +266,8 @@ const en = {
       { label: 'I want a coach to guide me', href: '/coaches' },
     ],
     exerciseTitle: 'Exercise library preview',
-    exerciseBody: 'Filter by muscle, equipment and difficulty. Every movement includes safety notes.',
+    exerciseBody:
+      'Filter by muscle, equipment and difficulty. Every movement includes safety notes.',
     coachingTitle: 'Personalized coaching',
     coachingBody:
       'Human coaches design programmes, review your progress and reply to your questions. Coaching is available on the Ultimate plan according to the configured package.',
@@ -261,19 +278,35 @@ const en = {
     aiBody:
       'DEWEM AI explains exercises, progressive overload and your recorded progress. It distinguishes facts from suggestions and refers you to your coach when needed.',
     progressTitle: 'Progress tracking',
-    progressBody: 'Weight, measurements, strength and consistency in one place, with private photo comparisons.',
+    progressBody:
+      'Weight, measurements, strength and consistency in one place, with private photo comparisons.',
     plansTitle: 'Membership plans',
-    plansBody: 'Start free. Upgrade for analytics, more AI usage and human coaching.',
+    plansBody:
+      'Start free. Upgrade for analytics, more AI usage and human coaching.',
     coachesTitle: 'Meet the coaches',
-    coachesBody: 'Certified coaches with real specialties. Profiles shown here are sample profiles.',
+    coachesBody:
+      'Certified coaches with real specialties. Profiles shown here are sample profiles.',
     testimonialsTitle: 'What members say',
-    testimonialsNote: 'Sample testimonials for demonstration. Not reviews from real members.',
+    testimonialsNote:
+      'Sample testimonials for demonstration. Not reviews from real members.',
     faqTitle: 'Frequently asked questions',
     faq: [
-      { q: 'Is DEWEM only for gym members?', a: 'No. Programmes are designed for home, outdoor, commercial gym or mixed environments.' },
-      { q: 'Can I train for free?', a: 'Yes. The Free plan includes self-guided training and the exercise library.' },
-      { q: 'Is the AI assistant a doctor?', a: 'No. It provides educational fitness guidance and refers medical questions to a professional.' },
-      { q: 'Who can see my photos?', a: 'Only you. Progress photos are private and never publicly accessible.' },
+      {
+        q: 'Is DEWEM only for gym members?',
+        a: 'No. Programmes are designed for home, outdoor, commercial gym or mixed environments.',
+      },
+      {
+        q: 'Can I train for free?',
+        a: 'Yes. The Free plan includes self-guided training and the exercise library.',
+      },
+      {
+        q: 'Is the AI assistant a doctor?',
+        a: 'No. It provides educational fitness guidance and refers medical questions to a professional.',
+      },
+      {
+        q: 'Who can see my photos?',
+        a: 'Only you. Progress photos are private and never publicly accessible.',
+      },
     ],
     ctaTitle: 'Your body. Your goals. Your journey.',
     ctaBody: 'Train smarter. Progress stronger. Live better.',
@@ -283,13 +316,23 @@ const en = {
     aboutBody:
       'DEWEM was created for people who want structure without a crowded gym or a generic template. We combine well-designed programmes, honest data and qualified coaches.',
     aboutValues: [
-      { title: 'Human first', body: 'Technology supports coaches; it never replaces their judgement.' },
-      { title: 'Honest data', body: 'We never invent progress, nutrition totals or body measurements.' },
-      { title: 'Private by default', body: 'Your photos and health notes belong to you and your authorized coach.' },
+      {
+        title: 'Human first',
+        body: 'Technology supports coaches; it never replaces their judgement.',
+      },
+      {
+        title: 'Honest data',
+        body: 'We never invent progress, nutrition totals or body measurements.',
+      },
+      {
+        title: 'Private by default',
+        body: 'Your photos and health notes belong to you and your authorized coach.',
+      },
     ],
     aboutImageAlt: 'Coach guiding a client through a dumbbell row',
     pricingTitle: 'Membership plans',
-    pricingBody: 'Plans and entitlements are configured centrally. Prices are shown once a billing provider is connected.',
+    pricingBody:
+      'Plans and entitlements are configured centrally. Prices are shown once a billing provider is connected.',
     billingSandbox: 'Billing sandbox',
     billingUnavailable: 'Payment unavailable',
     billingConfigured: 'Billing configured',
@@ -304,11 +347,14 @@ const en = {
     filterExperience: 'Experience',
     filterType: 'Coaching type',
     requestCoaching: 'Request coaching',
-    requestSent: 'Request sent in demo mode. A coach would review it in the coaching workspace.',
+    requestSent:
+      'Request sent in demo mode. A coach would review it in the coaching workspace.',
     coachApply: 'Apply to become a coach',
-    coachApplyBody: 'Applications are reviewed by an administrator before coach privileges are granted.',
+    coachApplyBody:
+      'Applications are reviewed by an administrator before coach privileges are granted.',
     exercisesTitle: 'Exercise library',
-    exercisesBody: 'Search movements by muscle, equipment and difficulty, with safety notes on every exercise.',
+    exercisesBody:
+      'Search movements by muscle, equipment and difficulty, with safety notes on every exercise.',
     notFoundTitle: 'Page not found',
     notFoundBody: 'This page does not exist or has moved.',
     notFoundCta: 'Back to home',
@@ -364,13 +410,26 @@ const en = {
     onboarding: {
       title: 'Personalise your DEWEM experience',
       body: 'Answer a few questions. Every answer can be edited later in settings.',
-      steps: ['About you', 'Goals', 'Experience', 'Environment', 'Equipment', 'Availability', 'Privacy'],
+      steps: [
+        'About you',
+        'Goals',
+        'Experience',
+        'Environment',
+        'Equipment',
+        'Availability',
+        'Privacy',
+      ],
       stepLabel: 'Step',
       of: 'of',
       name: 'Name',
       dob: 'Date of birth',
       gender: 'Gender (optional)',
-      genderOptions: { none: 'Prefer not to say', female: 'Female', male: 'Male', other: 'Other' },
+      genderOptions: {
+        none: 'Prefer not to say',
+        female: 'Female',
+        male: 'Male',
+        other: 'Other',
+      },
       height: 'Height (cm)',
       weight: 'Current weight (kg)',
       goalsTitle: 'What are your goals?',
@@ -384,14 +443,23 @@ const en = {
         mobility: 'Mobility',
       },
       experienceTitle: 'Your training experience',
-      levels: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
+      levels: {
+        beginner: 'Beginner',
+        intermediate: 'Intermediate',
+        advanced: 'Advanced',
+      },
       levelHints: {
         beginner: 'Less than 6 months of consistent training.',
         intermediate: '6 months to 3 years of regular training.',
         advanced: 'More than 3 years with structured programming.',
       },
       environmentTitle: 'Where do you train?',
-      environments: { gym: 'Commercial gym', home: 'Home', outdoor: 'Outdoor', mixed: 'Mixed' },
+      environments: {
+        gym: 'Commercial gym',
+        home: 'Home',
+        outdoor: 'Outdoor',
+        mixed: 'Mixed',
+      },
       equipmentTitle: 'What equipment do you have?',
       equipment: {
         dumbbells: 'Dumbbells',
@@ -423,9 +491,15 @@ const en = {
       upcoming: 'Upcoming',
       completed: 'Completed',
       partial: 'In progress',
-      status: { planned: 'Planned', completed: 'Completed', partial: 'In progress', skipped: 'Skipped' },
+      status: {
+        planned: 'Planned',
+        completed: 'Completed',
+        partial: 'In progress',
+        skipped: 'Skipped',
+      },
       emptyTitle: 'No sessions yet',
-      emptyBody: 'Your coach or the self-guided library will add sessions here.',
+      emptyBody:
+        'Your coach or the self-guided library will add sessions here.',
       summaryTitle: 'Session summary',
       exercises: 'Exercises',
       sets: 'Sets',
@@ -450,9 +524,14 @@ const en = {
       sound: 'Sound notifications',
       effort: 'Perceived effort (RPE 1–10)',
       difficulty: 'Difficulty feedback',
-      difficultyOptions: { easy: 'Too easy', right: 'Just right', hard: 'Too hard' },
+      difficultyOptions: {
+        easy: 'Too easy',
+        right: 'Just right',
+        hard: 'Too hard',
+      },
       discomfort: 'Discomfort or pain (optional)',
-      discomfortHint: 'Mention pain. Any pain may pause your session; contact your coach or a professional if it persists.',
+      discomfortHint:
+        'Mention pain. Any pain may pause your session; contact your coach or a professional if it persists.',
       previous: 'Previous exercise',
       next: 'Next exercise',
       instructions: 'Instructions',
@@ -474,7 +553,8 @@ const en = {
       paused: 'Paused',
       restart: 'Restart session',
       exitTitle: 'Leave the player?',
-      exitBody: 'Your progress is saved on this device and will be restored when you return.',
+      exitBody:
+        'Your progress is saved on this device and will be restored when you return.',
       noWorkout: 'No workout selected.',
       soundOn: 'Sound on',
       soundOff: 'Sound off',
@@ -502,7 +582,8 @@ const en = {
       safety: 'Safety notes',
       related: 'Related exercises',
       mediaAlt: 'Exercise demonstration placeholder',
-      mediaNote: 'Demonstration GIF or video appears here when the media library is connected.',
+      mediaNote:
+        'Demonstration GIF or video appears here when the media library is connected.',
       mapTitle: 'Interactive muscle map',
       mapBody: 'Select a muscle to see recommended exercises.',
       front: 'Front',
@@ -521,9 +602,18 @@ const en = {
         full_body: 'Full body',
         cardio: 'Cardio',
       },
-      types: { compound: 'Compound', isolation: 'Isolation', mobility: 'Mobility', cardio: 'Cardio' },
+      types: {
+        compound: 'Compound',
+        isolation: 'Isolation',
+        mobility: 'Mobility',
+        cardio: 'Cardio',
+      },
       envs: { gym: 'Gym', home: 'Home', outdoor: 'Outdoor' },
-      difficulties: { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
+      difficulties: {
+        beginner: 'Beginner',
+        intermediate: 'Intermediate',
+        advanced: 'Advanced',
+      },
       equipments: {
         dumbbells: 'Dumbbells',
         barbells: 'Barbells',
@@ -533,7 +623,8 @@ const en = {
         cable: 'Cable',
         kettlebell: 'Kettlebell',
       },
-      noFavorites: 'No favourites yet. Tap the heart on any exercise to save it.',
+      noFavorites:
+        'No favourites yet. Tap the heart on any exercise to save it.',
     },
     training: {
       title: 'Your programme',
@@ -551,7 +642,8 @@ const en = {
       publishedOn: 'Published',
       currentVersion: 'Current version',
       previousVersion: 'Previous version (read-only)',
-      noProgramme: 'No programme assigned yet. Your coach will publish one after onboarding.',
+      noProgramme:
+        'No programme assigned yet. Your coach will publish one after onboarding.',
       exerciseList: 'Exercise list',
       weeks: 'weeks',
     },
@@ -559,7 +651,12 @@ const en = {
       title: 'Calendar',
       body: 'Sessions, check-ins and reminders across the month.',
       today: 'Today',
-      legend: { training: 'Training', rest: 'Rest', checkin: 'Check-in', reminder: 'Reminder' },
+      legend: {
+        training: 'Training',
+        rest: 'Rest',
+        checkin: 'Check-in',
+        reminder: 'Reminder',
+      },
       selectedDay: 'Selected day',
       nothing: 'Nothing scheduled.',
     },
@@ -574,7 +671,12 @@ const en = {
       fats: 'Fats',
       water: 'Water intake',
       addWater: 'Add 250 ml',
-      mealCategories: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
+      mealCategories: {
+        breakfast: 'Breakfast',
+        lunch: 'Lunch',
+        dinner: 'Dinner',
+        snacks: 'Snacks',
+      },
       logMeal: 'Log a meal',
       foodName: 'Food name',
       portion: 'Portion (g)',
@@ -589,7 +691,8 @@ const en = {
       preferences: 'Dietary preferences',
       allergies: 'Allergies',
       planHistory: 'Plan history',
-      dailyTotalsEmpty: 'No logged meals today. Totals appear once you log at least one meal with known values.',
+      dailyTotalsEmpty:
+        'No logged meals today. Totals appear once you log at least one meal with known values.',
       mealSaved: 'Meal logged in demo mode.',
       nameRequired: 'Enter a food name.',
       recipes: 'Recipes',
@@ -604,7 +707,14 @@ const en = {
       title: 'Progress',
       body: 'Trends, measurements and consistency. Demo values are marked.',
       range: 'Period',
-      ranges: { d7: '7 days', d30: '30 days', m3: '3 months', m6: '6 months', y1: '1 year', all: 'All time' },
+      ranges: {
+        d7: '7 days',
+        d30: '30 days',
+        m3: '3 months',
+        m6: '6 months',
+        y1: '1 year',
+        all: 'All time',
+      },
       weight: 'Weight evolution',
       measurementsChart: 'Body measurements',
       frequency: 'Training frequency',
@@ -613,7 +723,8 @@ const en = {
       consistency: 'Weekly consistency',
       noData: 'Not enough recorded data for this period.',
       measurementsTitle: 'Measurements',
-      measurementsBody: 'Add dated entries. Leave a field empty if you did not measure it.',
+      measurementsBody:
+        'Add dated entries. Leave a field empty if you did not measure it.',
       date: 'Date',
       chest: 'Chest (cm)',
       waist: 'Waist (cm)',
@@ -624,8 +735,10 @@ const en = {
       addEntry: 'Add entry',
       entrySaved: 'Measurement saved in demo mode.',
       photosTitle: 'Progress photos',
-      photosBody: 'Private to you and your authorized coach. Never publicly accessible.',
-      privacyNote: 'Photos are stored privately. JPG, PNG or WebP, up to 8 MB each.',
+      photosBody:
+        'Private to you and your authorized coach. Never publicly accessible.',
+      privacyNote:
+        'Photos are stored privately. JPG, PNG or WebP, up to 8 MB each.',
       upload: 'Upload photo',
       uploadInvalid: 'Use a JPG, PNG or WebP file under 8 MB.',
       uploaded: 'Photo added in demo mode.',
@@ -638,13 +751,15 @@ const en = {
     coach: {
       title: 'My coach',
       body: 'Your assigned coach, feedback and communication.',
-      noCoach: 'You do not have an active coach. Browse the directory to request coaching.',
+      noCoach:
+        'You do not have an active coach. Browse the directory to request coaching.',
       requestPending: 'Request pending',
       sendMessage: 'Send a message',
       placeholder: 'Write a message to your coach…',
       feedback: 'Latest feedback',
       reviewDate: 'Next review',
-      messageSent: 'Message queued in demo mode. Real-time messaging is not connected.',
+      messageSent:
+        'Message queued in demo mode. Real-time messaging is not connected.',
       messagesTitle: 'Conversation',
     },
     ai: {
@@ -660,7 +775,8 @@ const en = {
       inputLabel: 'Message DEWEM AI',
       placeholder: 'Ask about training, recovery or your progress…',
       thinking: 'DEWEM AI is preparing an answer…',
-      errorMessage: 'The assistant is unavailable right now. Your message was not sent. Please try again.',
+      errorMessage:
+        'The assistant is unavailable right now. Your message was not sent. Please try again.',
       usage: 'Usage this month',
       usageLimit: 'of included messages',
       unlimitedUsage: 'Usage limits are configured by your plan.',
@@ -675,7 +791,8 @@ const en = {
       refer: 'Refer to coach',
       mockLabel: 'Mock assistant: no AI provider is configured.',
       noConversation: 'Start a conversation or pick a suggested question.',
-      usageLimitReached: 'You have reached this plan’s AI usage limit. Upgrade or wait for the next cycle.',
+      usageLimitReached:
+        'You have reached this plan’s AI usage limit. Upgrade or wait for the next cycle.',
       upgrade: 'View plans',
       sampleAnswers: 'Sample answer',
     },
@@ -687,7 +804,8 @@ const en = {
       aiLimits: 'AI usage',
       coaching: 'Coaching entitlement',
       renewal: 'Renewal',
-      renewalUnknown: 'Renewal information is unavailable until a billing provider is configured.',
+      renewalUnknown:
+        'Renewal information is unavailable until a billing provider is configured.',
       upgrade: 'Upgrade',
       downgrade: 'Downgrade',
       cancel: 'Cancel membership',
@@ -728,9 +846,11 @@ const en = {
       profile: 'Profile',
       privacy: 'Privacy & data',
       language: 'Language',
-      languageBody: 'Choose the interface language. Your choice is saved on this device.',
+      languageBody:
+        'Choose the interface language. Your choice is saved on this device.',
       deleteAccount: 'Request account deletion',
-      deleteBody: 'Deletion is handled by an administrator after verification. This demo does not delete anything.',
+      deleteBody:
+        'Deletion is handled by an administrator after verification. This demo does not delete anything.',
       exportData: 'Request data export',
       exportBody: 'Export requests are recorded for review in demo mode.',
     },
@@ -765,7 +885,8 @@ const en = {
     membership: 'Membership',
     noMembers: 'No members match this search.',
     back: 'Back to members',
-    permissionNote: 'Visible because this member is assigned to you. Photos require explicit member consent.',
+    permissionNote:
+      'Visible because this member is assigned to you. Photos require explicit member consent.',
     programmesTitle: 'Programmes',
     programmesBody: 'Draft, publish and version your training programmes.',
     newProgramme: 'New programme',
@@ -782,7 +903,8 @@ const en = {
       dayName: 'Day name',
       moveUp: 'Move up',
       moveDown: 'Move down',
-      dragHint: 'Reorder exercises with the handles or the move buttons (keyboard accessible).',
+      dragHint:
+        'Reorder exercises with the handles or the move buttons (keyboard accessible).',
       searchExercise: 'Search and add an exercise',
       sets: 'Sets',
       reps: 'Repetitions',
@@ -796,7 +918,8 @@ const en = {
       history: 'Version history',
       inspect: 'Inspect version',
       draftSaved: 'Draft saved in demo mode.',
-      published: 'Programme published in demo mode. A version record was created.',
+      published:
+        'Programme published in demo mode. A version record was created.',
       nameRequired: 'Give the programme a name.',
       dayRequired: 'Add at least one workout day.',
       exerciseRequired: 'Each day needs at least one exercise.',
@@ -804,17 +927,28 @@ const en = {
       noDays: 'No workout days yet. Add one to begin.',
       remove: 'Remove exercise',
       removeDay: 'Remove day',
-      typeOptions: { full_body: 'Full body', upper_lower: 'Upper / Lower', ppl: 'Push Pull Legs', strength: 'Strength', hypertrophy: 'Hypertrophy', fat_loss: 'Fat loss', home: 'Home workout', custom: 'Custom' },
+      typeOptions: {
+        full_body: 'Full body',
+        upper_lower: 'Upper / Lower',
+        ppl: 'Push Pull Legs',
+        strength: 'Strength',
+        hypertrophy: 'Hypertrophy',
+        fat_loss: 'Fat loss',
+        home: 'Home workout',
+        custom: 'Custom',
+      },
     },
     nutritionTitle: 'Nutrition planner',
-    nutritionBody: 'Create personalised plans, add meals and targets, then publish after review.',
+    nutritionBody:
+      'Create personalised plans, add meals and targets, then publish after review.',
     nutritionPlanSaved: 'Nutrition draft saved in demo mode.',
     nutritionPublished: 'Nutrition plan published in demo mode.',
     calendarTitle: 'Coaching calendar',
     calendarBody: 'Check-ins, appointments, programme reviews and reminders.',
     views: { day: 'Day', week: 'Week', month: 'Month' },
     messagesTitle: 'Messages',
-    messagesBody: 'Conversations with your assigned members. Real-time delivery is not connected in this build.',
+    messagesBody:
+      'Conversations with your assigned members. Real-time delivery is not connected in this build.',
     conversations: 'Conversations',
     sent: 'Sent',
     read: 'Read',
@@ -833,7 +967,8 @@ const en = {
   },
   admin: {
     dashboardTitle: 'Platform overview',
-    dashboardBody: 'Members, coaches, subscriptions and engagement at a glance (demo data).',
+    dashboardBody:
+      'Members, coaches, subscriptions and engagement at a glance (demo data).',
     totalMembers: 'Total members',
     activeMembers: 'Active members',
     approvedCoaches: 'Approved coaches',
@@ -846,7 +981,17 @@ const en = {
     userActivity: 'User activity',
     engagement: 'Platform engagement',
     searchPlaceholder: 'Search by name or email',
-    status: { active: 'Active', suspended: 'Suspended', archived: 'Archived', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', ended: 'Ended', draft: 'Draft', published: 'Published' },
+    status: {
+      active: 'Active',
+      suspended: 'Suspended',
+      archived: 'Archived',
+      pending: 'Pending',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      ended: 'Ended',
+      draft: 'Draft',
+      published: 'Published',
+    },
     columns: {
       name: 'Name',
       email: 'Email',
@@ -884,13 +1029,16 @@ const en = {
     coachesTitle: 'Coaches',
     coachesBody: 'Approved coaches, their assignments and profile status.',
     applicationsTitle: 'Coach applications',
-    applicationsBody: 'Admin approval is required before coach privileges are granted.',
+    applicationsBody:
+      'Admin approval is required before coach privileges are granted.',
     exercisesTitle: 'Exercise catalogue',
-    exercisesBody: 'Create and maintain exercises, media, muscles and equipment.',
+    exercisesBody:
+      'Create and maintain exercises, media, muscles and equipment.',
     programmesTitle: 'Programme templates',
     programmesBody: 'Templates available to coaches. Publishing is reviewed.',
     nutritionTitle: 'Nutrition data',
-    nutritionBody: 'Food records, recipes and regimes. Community content is published after review.',
+    nutritionBody:
+      'Food records, recipes and regimes. Community content is published after review.',
     subscriptionsTitle: 'Subscriptions',
     subscriptionsBody: 'Plans, entitlements and subscription states.',
     aiTitle: 'AI content',
@@ -898,12 +1046,16 @@ const en = {
     announcementsTitle: 'Announcements',
     announcementsBody: 'Platform-wide messages shown to members.',
     auditTitle: 'Audit logs',
-    auditBody: 'Every sensitive action is recorded with the administrator and timestamp.',
+    auditBody:
+      'Every sensitive action is recorded with the administrator and timestamp.',
     settingsTitle: 'Platform settings',
-    settingsBody: 'Brand, language, membership, notifications and general configuration.',
-    approveConfirm: 'Approve this application? The coach will gain coaching privileges.',
+    settingsBody:
+      'Brand, language, membership, notifications and general configuration.',
+    approveConfirm:
+      'Approve this application? The coach will gain coaching privileges.',
     rejectConfirm: 'Reject this application? The applicant will be notified.',
-    suspendConfirm: 'Suspend this account? The user loses access until restored.',
+    suspendConfirm:
+      'Suspend this account? The user loses access until restored.',
     restoreConfirm: 'Restore this account?',
     done: 'Action recorded in the audit log (demo mode).',
     entitlements: 'Entitlements',
@@ -918,10 +1070,15 @@ const en = {
     announcementAudience: 'Audience',
     announcementPublish: 'Publish announcement',
     announcementDone: 'Announcement published in demo mode.',
-    audiences: { all: 'All members', ultimate: 'Ultimate only', coaches: 'Coaches' },
+    audiences: {
+      all: 'All members',
+      ultimate: 'Ultimate only',
+      coaches: 'Coaches',
+    },
     exerciseFormTitle: 'Exercise details',
     exerciseMedia: 'Upload media',
-    mediaHint: 'JPG, PNG, WebP or GIF up to 10 MB. Media upload is not connected in this build.',
+    mediaHint:
+      'JPG, PNG, WebP or GIF up to 10 MB. Media upload is not connected in this build.',
     exerciseSaved: 'Exercise saved in demo mode.',
     publishToggle: 'Published',
     settingsSaved: 'Settings saved in demo mode.',
@@ -931,8 +1088,8 @@ const en = {
     notificationsEnabled: 'Platform notifications enabled',
     generalNote: 'Configuration changes are recorded in the audit log.',
   },
-}
+};
 
-export type Dictionary = typeof en
+export type Dictionary = typeof en;
 
-export { en }
+export { en };

@@ -1,28 +1,40 @@
-'use client'
+'use client';
 
-import { useMemo } from 'react'
-import { Badge, DemoNotice, EmptyState, PageHeader, Panel } from '@/components/dewem/primitives'
-import { currentMemberId } from '@/lib/demo/people'
-import { workoutLogs } from '@/lib/demo/programmes'
-import { useI18n } from '@/lib/demo/session'
-import { formatDate, formatNumber } from '@/lib/format'
-import { localize } from '@/lib/i18n'
-import type { WorkoutLog } from '@/lib/demo/types'
+import { useMemo } from 'react';
+import {
+  Badge,
+  DemoNotice,
+  EmptyState,
+  PageHeader,
+  Panel,
+} from '@/components/dewem/primitives';
+import { currentMemberId } from '@/lib/demo/people';
+import { workoutLogs } from '@/lib/demo/programmes';
+import { useI18n } from '@/lib/demo/session';
+import { formatDate, formatNumber } from '@/lib/format';
+import { localize } from '@/lib/i18n';
+import type { WorkoutLog } from '@/lib/demo/types';
 
-const statusTone: Record<WorkoutLog['status'], 'success' | 'warning' | 'info' | 'neutral'> = {
+const statusTone: Record<
+  WorkoutLog['status'],
+  'success' | 'warning' | 'info' | 'neutral'
+> = {
   completed: 'success',
   partial: 'warning',
   planned: 'info',
   skipped: 'neutral',
-}
+};
 
 export function WorkoutHistory() {
-  const { t, lang } = useI18n()
-  const copy = t.member.workouts
+  const { t, lang } = useI18n();
+  const copy = t.member.workouts;
   const logs = useMemo(
-    () => workoutLogs.filter((log) => log.memberId === currentMemberId).sort((a, b) => b.date.localeCompare(a.date)),
+    () =>
+      workoutLogs
+        .filter((log) => log.memberId === currentMemberId)
+        .sort((a, b) => b.date.localeCompare(a.date)),
     [],
-  )
+  );
 
   return (
     <div className="grid gap-6">
@@ -39,9 +51,17 @@ export function WorkoutHistory() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="grid gap-1">
                     <p className="font-medium">{localize(log.dayName, lang)}</p>
-                    <p className="text-sm text-muted-foreground">{formatDate(log.date, lang, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {formatDate(log.date, lang, {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </p>
                   </div>
-                  <Badge tone={statusTone[log.status]}>{copy.status[log.status]}</Badge>
+                  <Badge tone={statusTone[log.status]}>
+                    {copy.status[log.status]}
+                  </Badge>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   <div>
@@ -58,7 +78,9 @@ export function WorkoutHistory() {
                   </div>
                   <div>
                     <dt className="text-muted-foreground">{copy.feedback}</dt>
-                    <dd className="tabular-nums">{log.effort === null ? '—' : `${log.effort} / 10`}</dd>
+                    <dd className="tabular-nums">
+                      {log.effort === null ? '—' : `${log.effort} / 10`}
+                    </dd>
                   </div>
                 </dl>
               </Panel>
@@ -67,5 +89,5 @@ export function WorkoutHistory() {
         </ul>
       )}
     </div>
-  )
+  );
 }

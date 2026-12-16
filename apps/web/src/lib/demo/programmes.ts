@@ -1,23 +1,40 @@
-import type { PlannedExercise, Programme, ProgrammeDay, WorkoutLog, Localized } from './types'
+import type {
+  PlannedExercise,
+  Programme,
+  ProgrammeDay,
+  WorkoutLog,
+  Localized,
+} from './types';
 
-const L = (en: string, fr: string): Localized => ({ en, fr })
+const L = (en: string, fr: string): Localized => ({ en, fr });
 
-const plan = (exerciseId: string, sets: number, reps: string, restSec: number, tempo = '2-0-1'): PlannedExercise => ({
+const plan = (
+  exerciseId: string,
+  sets: number,
+  reps: string,
+  restSec: number,
+  tempo = '2-0-1',
+): PlannedExercise => ({
   exerciseId,
   sets,
   reps,
   restSec,
   tempo,
-})
+});
 
-const day = (id: string, en: string, fr: string, exercises: PlannedExercise[] = []): ProgrammeDay => ({
+const day = (
+  id: string,
+  en: string,
+  fr: string,
+  exercises: PlannedExercise[] = [],
+): ProgrammeDay => ({
   id,
   name: L(en, fr),
   isRest: exercises.length === 0,
   exercises,
-})
+});
 
-const REST = (id: string): ProgrammeDay => day(id, 'Rest', 'Repos')
+const REST = (id: string): ProgrammeDay => day(id, 'Rest', 'Repos');
 
 export const programmes: Programme[] = [
   {
@@ -63,14 +80,31 @@ export const programmes: Programme[] = [
       REST('rest-3'),
     ],
     versions: [
-      { version: 2, publishedOn: '2026-11-03', note: L('Added a second lower session and reduced shoulder volume.', 'Ajout d’une deuxième séance bas et réduction du volume d’épaules.') },
-      { version: 1, publishedOn: '2026-09-08', note: L('Initial programme after onboarding.', 'Programme initial après personnalisation.') },
+      {
+        version: 2,
+        publishedOn: '2026-11-03',
+        note: L(
+          'Added a second lower session and reduced shoulder volume.',
+          'Ajout d’une deuxième séance bas et réduction du volume d’épaules.',
+        ),
+      },
+      {
+        version: 1,
+        publishedOn: '2026-09-08',
+        note: L(
+          'Initial programme after onboarding.',
+          'Programme initial après personnalisation.',
+        ),
+      },
     ],
   },
   {
     id: 'ppl-hypertrophy',
     name: L('Push Pull Legs Hypertrophy', 'Push Pull Legs Hypertrophie'),
-    description: L('Six sessions per week with higher volume for muscle growth.', 'Six séances par semaine à volume élevé pour la prise de muscle.'),
+    description: L(
+      'Six sessions per week with higher volume for muscle growth.',
+      'Six séances par semaine à volume élevé pour la prise de muscle.',
+    ),
     type: 'ppl',
     durationWeeks: 8,
     sessionsPerWeek: 6,
@@ -78,16 +112,37 @@ export const programmes: Programme[] = [
     coachId: 'sarah-benali',
     status: 'published',
     days: [
-      day('push', 'Push', 'Push', [plan('barbell-bench-press', 4, '6-8', 120), plan('dumbbell-shoulder-press', 3, '8-10', 90), plan('lateral-raise', 3, '12-15', 60)]),
-      day('pull', 'Pull', 'Pull', [plan('pull-up', 4, '6-8', 120), plan('one-arm-dumbbell-row', 3, '10', 90), plan('dumbbell-curl', 3, '10-12', 60)]),
-      day('legs', 'Legs', 'Jambes', [plan('back-squat', 4, '6-8', 150), plan('romanian-deadlift', 3, '10', 90), plan('standing-calf-raise', 4, '12-15', 60)]),
+      day('push', 'Push', 'Push', [
+        plan('barbell-bench-press', 4, '6-8', 120),
+        plan('dumbbell-shoulder-press', 3, '8-10', 90),
+        plan('lateral-raise', 3, '12-15', 60),
+      ]),
+      day('pull', 'Pull', 'Pull', [
+        plan('pull-up', 4, '6-8', 120),
+        plan('one-arm-dumbbell-row', 3, '10', 90),
+        plan('dumbbell-curl', 3, '10-12', 60),
+      ]),
+      day('legs', 'Legs', 'Jambes', [
+        plan('back-squat', 4, '6-8', 150),
+        plan('romanian-deadlift', 3, '10', 90),
+        plan('standing-calf-raise', 4, '12-15', 60),
+      ]),
     ],
-    versions: [{ version: 1, publishedOn: '2026-07-01', note: L('Initial version.', 'Version initiale.') }],
+    versions: [
+      {
+        version: 1,
+        publishedOn: '2026-07-01',
+        note: L('Initial version.', 'Version initiale.'),
+      },
+    ],
   },
   {
     id: 'home-full-body',
     name: L('Home Full Body', 'Corps entier à la maison'),
-    description: L('Three short full-body sessions that need only dumbbells or bodyweight.', 'Trois séances courtes du corps entier avec haltères ou poids du corps uniquement.'),
+    description: L(
+      'Three short full-body sessions that need only dumbbells or bodyweight.',
+      'Trois séances courtes du corps entier avec haltères ou poids du corps uniquement.',
+    ),
     type: 'home',
     durationWeeks: 6,
     sessionsPerWeek: 3,
@@ -95,18 +150,41 @@ export const programmes: Programme[] = [
     coachId: 'julien-moreau',
     status: 'published',
     days: [
-      day('home-a', 'Full body A', 'Corps entier A', [plan('goblet-squat', 3, '10-12', 75), plan('push-up', 3, '6-10', 75), plan('one-arm-dumbbell-row', 3, '10', 75), plan('plank', 3, '30 s', 45, 'isometric')]),
+      day('home-a', 'Full body A', 'Corps entier A', [
+        plan('goblet-squat', 3, '10-12', 75),
+        plan('push-up', 3, '6-10', 75),
+        plan('one-arm-dumbbell-row', 3, '10', 75),
+        plan('plank', 3, '30 s', 45, 'isometric'),
+      ]),
       REST('home-rest-1'),
-      day('home-b', 'Full body B', 'Corps entier B', [plan('glute-bridge', 3, '12', 60), plan('reverse-lunge', 3, '8 / leg', 75), plan('bench-dip', 3, '8-10', 75), plan('kettlebell-swing', 3, '12', 75)]),
+      day('home-b', 'Full body B', 'Corps entier B', [
+        plan('glute-bridge', 3, '12', 60),
+        plan('reverse-lunge', 3, '8 / leg', 75),
+        plan('bench-dip', 3, '8-10', 75),
+        plan('kettlebell-swing', 3, '12', 75),
+      ]),
       REST('home-rest-2'),
-      day('home-c', 'Full body C', 'Corps entier C', [plan('dumbbell-shoulder-press', 3, '10', 75), plan('romanian-deadlift', 3, '10', 75), plan('dumbbell-curl', 2, '12', 60)]),
+      day('home-c', 'Full body C', 'Corps entier C', [
+        plan('dumbbell-shoulder-press', 3, '10', 75),
+        plan('romanian-deadlift', 3, '10', 75),
+        plan('dumbbell-curl', 2, '12', 60),
+      ]),
     ],
-    versions: [{ version: 1, publishedOn: '2026-06-22', note: L('Initial version.', 'Version initiale.') }],
+    versions: [
+      {
+        version: 1,
+        publishedOn: '2026-06-22',
+        note: L('Initial version.', 'Version initiale.'),
+      },
+    ],
   },
   {
     id: 'mobility-base',
     name: L('Mobility Foundations', 'Fondamentaux de mobilité'),
-    description: L('Gentle mobility and light strength to build confidence in movement.', 'Mobilité douce et renforcement léger pour gagner en confiance dans le mouvement.'),
+    description: L(
+      'Gentle mobility and light strength to build confidence in movement.',
+      'Mobilité douce et renforcement léger pour gagner en confiance dans le mouvement.',
+    ),
     type: 'custom',
     durationWeeks: 4,
     sessionsPerWeek: 2,
@@ -114,13 +192,26 @@ export const programmes: Programme[] = [
     coachId: 'chloe-laurent',
     status: 'published',
     days: [
-      day('mob-a', 'Mobility A', 'Mobilité A', [plan('hip-mobility-90-90', 2, '45 s', 30, 'isometric'), plan('glute-bridge', 2, '10', 45), plan('plank', 2, '20 s', 30, 'isometric')]),
+      day('mob-a', 'Mobility A', 'Mobilité A', [
+        plan('hip-mobility-90-90', 2, '45 s', 30, 'isometric'),
+        plan('glute-bridge', 2, '10', 45),
+        plan('plank', 2, '20 s', 30, 'isometric'),
+      ]),
       REST('mob-rest'),
-      day('mob-b', 'Mobility B', 'Mobilité B', [plan('goblet-squat', 2, '8', 60), plan('push-up', 2, '5-8', 60)]),
+      day('mob-b', 'Mobility B', 'Mobilité B', [
+        plan('goblet-squat', 2, '8', 60),
+        plan('push-up', 2, '5-8', 60),
+      ]),
     ],
-    versions: [{ version: 1, publishedOn: '2026-02-18', note: L('Initial version.', 'Version initiale.') }],
+    versions: [
+      {
+        version: 1,
+        publishedOn: '2026-02-18',
+        note: L('Initial version.', 'Version initiale.'),
+      },
+    ],
   },
-]
+];
 
 export const programmeDraftFor = (coachId: string): Programme => ({
   id: 'draft-new',
@@ -134,13 +225,13 @@ export const programmeDraftFor = (coachId: string): Programme => ({
   status: 'draft',
   days: [],
   versions: [],
-})
+});
 
 export function getProgramme(id: string): Programme | undefined {
-  return programmes.find((programme) => programme.id === id)
+  return programmes.find((programme) => programme.id === id);
 }
 
-const set = (reps: number, weightKg: number) => ({ reps, weightKg })
+const set = (reps: number, weightKg: number) => ({ reps, weightKg });
 
 export const workoutLogs: WorkoutLog[] = [
   {
@@ -174,8 +265,14 @@ export const workoutLogs: WorkoutLog[] = [
     effort: 7,
     programmeId: 'upper-lower-strength',
     exercises: [
-      { exerciseId: 'goblet-squat', sets: [set(12, 20), set(12, 20), set(10, 22)] },
-      { exerciseId: 'glute-bridge', sets: [set(12, 40), set(12, 40), set(12, 40)] },
+      {
+        exerciseId: 'goblet-squat',
+        sets: [set(12, 20), set(12, 20), set(10, 22)],
+      },
+      {
+        exerciseId: 'glute-bridge',
+        sets: [set(12, 40), set(12, 40), set(12, 40)],
+      },
       { exerciseId: 'plank', sets: [set(45, 0), set(45, 0), set(40, 0)] },
     ],
   },
@@ -194,8 +291,14 @@ export const workoutLogs: WorkoutLog[] = [
     effort: 8,
     programmeId: 'upper-lower-strength',
     exercises: [
-      { exerciseId: 'dumbbell-bench-press', sets: [set(10, 24), set(9, 24), set(8, 24)] },
-      { exerciseId: 'lat-pulldown', sets: [set(10, 52), set(10, 52), set(8, 55)] },
+      {
+        exerciseId: 'dumbbell-bench-press',
+        sets: [set(10, 24), set(9, 24), set(8, 24)],
+      },
+      {
+        exerciseId: 'lat-pulldown',
+        sets: [set(10, 52), set(10, 52), set(8, 55)],
+      },
     ],
   },
   {
@@ -212,7 +315,12 @@ export const workoutLogs: WorkoutLog[] = [
     volumeKg: 5240,
     effort: 8,
     programmeId: 'upper-lower-strength',
-    exercises: [{ exerciseId: 'back-squat', sets: [set(5, 80), set(5, 80), set(5, 80), set(5, 82.5)] }],
+    exercises: [
+      {
+        exerciseId: 'back-squat',
+        sets: [set(5, 80), set(5, 80), set(5, 80), set(5, 82.5)],
+      },
+    ],
   },
   {
     id: 'wl-2026-12-01',
@@ -228,7 +336,9 @@ export const workoutLogs: WorkoutLog[] = [
     volumeKg: 1640,
     effort: 6,
     programmeId: 'upper-lower-strength',
-    exercises: [{ exerciseId: 'barbell-bench-press', sets: [set(6, 60), set(6, 62.5)] }],
+    exercises: [
+      { exerciseId: 'barbell-bench-press', sets: [set(6, 60), set(6, 62.5)] },
+    ],
   },
   {
     id: 'wl-2026-11-28',
@@ -260,10 +370,15 @@ export const workoutLogs: WorkoutLog[] = [
     volumeKg: 3010,
     effort: 7,
     programmeId: 'upper-lower-strength',
-    exercises: [{ exerciseId: 'lat-pulldown', sets: [set(10, 50), set(10, 50), set(9, 52)] }],
+    exercises: [
+      {
+        exerciseId: 'lat-pulldown',
+        sets: [set(10, 50), set(10, 50), set(9, 52)],
+      },
+    ],
   },
-]
+];
 
 export function getWorkoutLog(id: string): WorkoutLog | undefined {
-  return workoutLogs.find((log) => log.id === id)
+  return workoutLogs.find((log) => log.id === id);
 }

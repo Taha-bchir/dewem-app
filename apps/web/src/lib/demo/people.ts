@@ -1,11 +1,11 @@
-import type { Coach, CoachApplication, Localized, Member } from './types'
+import type { Coach, CoachApplication, Localized, Member } from './types';
 
-const L = (en: string, fr: string): Localized => ({ en, fr })
+const L = (en: string, fr: string): Localized => ({ en, fr });
 
 /** The member shown in the demo member workspace. */
-export const currentMemberId = 'lea-martin'
+export const currentMemberId = 'lea-martin';
 /** The coach shown in the demo coach workspace. */
-export const currentCoachId = 'sarah-benali'
+export const currentCoachId = 'sarah-benali';
 
 export const coaches: Coach[] = [
   {
@@ -24,7 +24,10 @@ export const coaches: Coach[] = [
       'Measure, adjust, repeat. Every plan starts with recorded data and a clear reason for each change.',
       'Mesurer, ajuster, répéter. Chaque plan part de données enregistrées et chaque changement a une raison claire.',
     ),
-    packages: [L('Monthly check-ins', 'Bilans mensuels'), L('Weekly programme review', 'Revue hebdomadaire du programme')],
+    packages: [
+      L('Monthly check-ins', 'Bilans mensuels'),
+      L('Weekly programme review', 'Revue hebdomadaire du programme'),
+    ],
     memberIds: ['lea-martin', 'tom-rousseau', 'nadia-kaci'],
     email: 'sarah@dewem.example',
   },
@@ -34,13 +37,19 @@ export const coaches: Coach[] = [
     initials: 'JM',
     status: 'approved',
     experienceYears: 6,
-    specialties: [L('Fat loss', 'Perte de graisse'), L('Home training', 'Entraînement maison')],
+    specialties: [
+      L('Fat loss', 'Perte de graisse'),
+      L('Home training', 'Entraînement maison'),
+    ],
     coachingType: 'remote',
     bio: L(
       'Julien designs efficient sessions for busy schedules and small spaces, with a focus on consistency over perfection.',
       'Julien conçoit des séances efficaces pour les emplois du temps chargés et les petits espaces, avec la régularité avant la perfection.',
     ),
-    approach: L('Simple structure, honest feedback and realistic weekly targets.', 'Structure simple, retours honnêtes et objectifs hebdomadaires réalistes.'),
+    approach: L(
+      'Simple structure, honest feedback and realistic weekly targets.',
+      'Structure simple, retours honnêtes et objectifs hebdomadaires réalistes.',
+    ),
     packages: [L('Remote coaching', 'Coaching à distance')],
     memberIds: ['omar-benz', 'camille-dubois'],
     email: 'julien@dewem.example',
@@ -57,8 +66,14 @@ export const coaches: Coach[] = [
       'Chloé is a physiotherapy-trained coach who helps members move better before moving heavier. She works with beginners and returning athletes.',
       'Chloé est coach formée à la kinésithérapie ; elle aide les membres à mieux bouger avant de soulever plus lourd. Elle accompagne débutants et sportifs de retour.',
     ),
-    approach: L('Movement quality first. Pain is information, and it is respected.', 'La qualité du mouvement d’abord. La douleur est une information, et elle est respectée.'),
-    packages: [L('In-person sessions', 'Séances en présentiel'), L('Monthly check-ins', 'Bilans mensuels')],
+    approach: L(
+      'Movement quality first. Pain is information, and it is respected.',
+      'La qualité du mouvement d’abord. La douleur est une information, et elle est respectée.',
+    ),
+    packages: [
+      L('In-person sessions', 'Séances en présentiel'),
+      L('Monthly check-ins', 'Bilans mensuels'),
+    ],
     memberIds: ['elise-faure'],
     email: 'chloe@dewem.example',
   },
@@ -70,13 +85,19 @@ export const coaches: Coach[] = [
     experienceYears: 4,
     specialties: [L('Calisthenics', 'Callisthénie')],
     coachingType: 'remote',
-    bio: L('Calisthenics coach focused on bodyweight progressions and outdoor training.', 'Coach en callisthénie axé sur les progressions au poids du corps et l’entraînement en extérieur.'),
-    approach: L('Skill-based progressions with clear milestones.', 'Progressions techniques avec des étapes claires.'),
+    bio: L(
+      'Calisthenics coach focused on bodyweight progressions and outdoor training.',
+      'Coach en callisthénie axé sur les progressions au poids du corps et l’entraînement en extérieur.',
+    ),
+    approach: L(
+      'Skill-based progressions with clear milestones.',
+      'Progressions techniques avec des étapes claires.',
+    ),
     packages: [L('Remote coaching', 'Coaching à distance')],
     memberIds: [],
     email: 'marcus@dewem.example',
   },
-]
+];
 
 export const members: Member[] = [
   {
@@ -279,7 +300,7 @@ export const members: Member[] = [
     weightKg: 59.4,
     heightCm: 167,
   },
-]
+];
 
 export const coachApplications: CoachApplication[] = [
   {
@@ -290,7 +311,10 @@ export const coachApplications: CoachApplication[] = [
     experienceYears: 4,
     submitted: '2026-12-02',
     status: 'pending',
-    bio: L('Calisthenics coach focused on bodyweight progressions.', 'Coach en callisthénie axé sur les progressions au poids du corps.'),
+    bio: L(
+      'Calisthenics coach focused on bodyweight progressions.',
+      'Coach en callisthénie axé sur les progressions au poids du corps.',
+    ),
   },
   {
     id: 'app-2',
@@ -300,7 +324,10 @@ export const coachApplications: CoachApplication[] = [
     experienceYears: 7,
     submitted: '2026-11-21',
     status: 'pending',
-    bio: L('Competitive lifter with coaching certification and seven years of experience.', 'Athlète en compétition, certifié coach, sept ans d’expérience.'),
+    bio: L(
+      'Competitive lifter with coaching certification and seven years of experience.',
+      'Athlète en compétition, certifié coach, sept ans d’expérience.',
+    ),
   },
   {
     id: 'app-3',
@@ -310,7 +337,10 @@ export const coachApplications: CoachApplication[] = [
     experienceYears: 2,
     submitted: '2026-10-09',
     status: 'rejected',
-    bio: L('Applicant with limited supporting documents.', 'Candidate avec des documents justificatifs incomplets.'),
+    bio: L(
+      'Applicant with limited supporting documents.',
+      'Candidate avec des documents justificatifs incomplets.',
+    ),
   },
   {
     id: 'app-4',
@@ -320,14 +350,17 @@ export const coachApplications: CoachApplication[] = [
     experienceYears: 5,
     submitted: '2026-09-18',
     status: 'approved',
-    bio: L('Running and endurance coach with recognised certification.', 'Coach course et endurance, certification reconnue.'),
+    bio: L(
+      'Running and endurance coach with recognised certification.',
+      'Coach course et endurance, certification reconnue.',
+    ),
   },
-]
+];
 
 export function getMember(id: string): Member | undefined {
-  return members.find((member) => member.id === id)
+  return members.find((member) => member.id === id);
 }
 
 export function getCoach(id: string): Coach | undefined {
-  return coaches.find((coach) => coach.id === id)
+  return coaches.find((coach) => coach.id === id);
 }

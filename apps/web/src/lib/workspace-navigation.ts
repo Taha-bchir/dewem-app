@@ -18,7 +18,12 @@ export type WorkspaceNavigationItem = {
 export const workspaceNavigation: readonly WorkspaceNavigationItem[] = [
   { label: 'Home', href: '/', icon: House },
   { label: 'Train', href: '/train', icon: Dumbbell, allowedRoles: ['member'] },
-  { label: 'Nutrition', href: '/nutrition', icon: Utensils, allowedRoles: ['member'] },
+  {
+    label: 'Nutrition',
+    href: '/nutrition',
+    icon: Utensils,
+    allowedRoles: ['member'],
+  },
   {
     label: 'Progress',
     href: '/progress',

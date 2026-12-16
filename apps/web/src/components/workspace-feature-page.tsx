@@ -59,8 +59,8 @@ function FeatureContent({
             </span>
             <h2 className="mt-4 font-semibold">{feature}</h2>
             <p className="text-muted-foreground mt-2 text-sm leading-6">
-              This area is ready for the team to build. Product data and
-              actions will be connected when the related API is available.
+              This area is ready for the team to build. Product data and actions
+              will be connected when the related API is available.
             </p>
           </article>
         ))}

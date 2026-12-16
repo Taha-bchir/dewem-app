@@ -14,17 +14,17 @@ export function HomeExperience() {
 
   if (status !== 'authenticated') {
     return (
-      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <div className="bg-background text-foreground flex min-h-dvh flex-col">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+          className="focus:bg-primary focus:text-primary-foreground sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:px-3 focus:py-2"
         >
           Skip to content
         </a>
         <PublicHeader />
         {status === 'error' ? (
           <div
-            className="mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+            className="border-warning/40 bg-warning/10 mx-auto mt-4 flex w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
             role="status"
           >
             <span className="min-w-0 flex-1">

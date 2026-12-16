@@ -10,4 +10,4 @@ export const brand = {
   },
   supportEmail: 'hello@dewem.example',
   minimumAge: 18,
-} as const
+} as const;

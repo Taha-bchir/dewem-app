@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function ApiDocsPage() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-background">
+    <main className="bg-background text-foreground min-h-screen">
+      <header className="border-border bg-background border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link
             className="focus-visible:outline-ring flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -24,7 +24,7 @@ export default function ApiDocsPage() {
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <a
-              className="text-muted-foreground text-sm font-medium transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
+              className="text-muted-foreground hover:text-primary focus-visible:outline-primary text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               href="/"
             >
               Back to home
@@ -42,7 +42,7 @@ export default function ApiDocsPage() {
             Explore the documented HTTP endpoints and response contracts.
           </p>
         </div>
-        <div className="api-documentation overflow-hidden rounded-2xl border border-border bg-card p-2 shadow-sm sm:p-5">
+        <div className="api-documentation border-border bg-card overflow-hidden rounded-2xl border p-2 shadow-sm sm:p-5">
           <SwaggerUi />
         </div>
       </section>

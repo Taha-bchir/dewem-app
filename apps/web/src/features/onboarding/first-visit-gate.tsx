@@ -111,7 +111,7 @@ function OnboardingPhotoCarousel({
       onTouchEnd={onTouchEnd}
     >
       <div className="bg-primary/20 absolute -inset-2 rounded-[2rem] blur-2xl" />
-      <div className="relative h-full w-full overflow-hidden rounded-[1.6rem] border border-white/15 bg-white/5 shadow-2xl shadow-black/35 transition-[border-color,box-shadow] duration-300 hover:border-primary/50 hover:shadow-primary/10 sm:rounded-[2rem]">
+      <div className="hover:border-primary/50 hover:shadow-primary/10 relative h-full w-full overflow-hidden rounded-[1.6rem] border border-white/15 bg-white/5 shadow-2xl shadow-black/35 transition-[border-color,box-shadow] duration-300 sm:rounded-[2rem]">
         <Image
           key={slideContent.image}
           src={slideContent.image}
@@ -124,7 +124,7 @@ function OnboardingPhotoCarousel({
         />
         {imageLoading && (
           <div
-            className="absolute inset-0 z-10 flex items-center justify-center bg-background/55 text-primary backdrop-blur-sm"
+            className="bg-background/55 text-primary absolute inset-0 z-10 flex items-center justify-center backdrop-blur-sm"
             role="status"
           >
             <LoaderCircle className="size-8 animate-spin" aria-hidden="true" />
@@ -160,7 +160,7 @@ function OnboardingPhotoCarousel({
         type="button"
         onClick={onPrevious}
         aria-label="Previous photo"
-        className="focus-visible:ring-primary focus-visible:ring-offset-background absolute left-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-primary/60 hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="focus-visible:ring-primary focus-visible:ring-offset-background hover:border-primary/60 absolute left-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <ChevronLeft className="size-5" />
       </button>
@@ -168,7 +168,7 @@ function OnboardingPhotoCarousel({
         type="button"
         onClick={onNext}
         aria-label="Next photo"
-        className="focus-visible:ring-primary focus-visible:ring-offset-background absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-primary/60 hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="focus-visible:ring-primary focus-visible:ring-offset-background hover:border-primary/60 absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <ChevronRight className="size-5" />
       </button>
@@ -211,10 +211,7 @@ export function WelcomeExperience({
   const [activeSlide, setActiveSlide] = useState(0);
   const [storageError, setStorageError] = useState(false);
   const [navigatingTo, setNavigatingTo] = useState<
-    | '/'
-    | '/login?redirectTo=%2F'
-    | '/register?redirectTo=%2F'
-    | null
+    '/' | '/login?redirectTo=%2F' | '/register?redirectTo=%2F' | null
   >(null);
   const touchStartX = useRef<number | null>(null);
   const slide = getSlide(activeSlide);
@@ -256,10 +253,7 @@ export function WelcomeExperience({
   }
 
   function continueTo(
-    destination:
-      | '/'
-      | '/login?redirectTo=%2F'
-      | '/register?redirectTo=%2F',
+    destination: '/' | '/login?redirectTo=%2F' | '/register?redirectTo=%2F',
   ) {
     if (persistCompletion) {
       try {
@@ -282,7 +276,7 @@ export function WelcomeExperience({
   return (
     <main
       id="main-content"
-      className="bg-background relative isolate min-h-svh overflow-hidden text-foreground"
+      className="bg-background text-foreground relative isolate min-h-svh overflow-hidden"
     >
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_68%_36%,rgba(215,25,54,0.16),transparent_42%),radial-gradient(ellipse_at_15%_95%,rgba(215,25,54,0.08),transparent_38%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -292,12 +286,12 @@ export function WelcomeExperience({
           <Link
             href="/"
             aria-label="Dewem home"
-            className="rounded-sm transition-opacity duration-200 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="focus-visible:outline-primary rounded-sm transition-opacity duration-200 hover:opacity-80 focus-visible:outline focus-visible:outline-2"
           >
             <BrandMark className="text-sm" />
           </Link>
           <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground sm:flex sm:text-xs">
+            <div className="text-muted-foreground hidden items-center gap-2 text-[10px] font-semibold tracking-[0.18em] sm:flex sm:text-xs">
               <span className="bg-primary size-1.5 rounded-full" />
               COACHING FOR REAL LIFE
             </div>
@@ -308,7 +302,7 @@ export function WelcomeExperience({
         <div className="grid flex-1 items-center gap-2 py-4 sm:gap-8 sm:py-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-8 lg:py-2">
           <section className="order-2 mx-auto w-full max-w-xl lg:order-1 lg:mx-0">
             <div className="mb-4 flex items-center gap-2 sm:mb-6">
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-primary sm:text-xs">
+              <span className="border-primary/20 bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] sm:text-xs">
                 <Sparkles className="text-primary size-3.5" />
                 {slide.eyebrow}
               </span>
@@ -321,7 +315,7 @@ export function WelcomeExperience({
                   {slide.highlight}
                 </span>
               </h1>
-              <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground sm:mt-6 sm:text-lg sm:leading-8">
+              <p className="text-muted-foreground mt-4 max-w-lg text-sm leading-6 sm:mt-6 sm:text-lg sm:leading-8">
                 {slide.description}
               </p>
             </div>
@@ -340,11 +334,11 @@ export function WelcomeExperience({
                   className={
                     activeSlide === index
                       ? 'bg-primary h-2 w-8 rounded-full transition-all'
-                      : 'size-2 rounded-full bg-muted-foreground/30 transition-all duration-200 hover:scale-125 hover:bg-primary/60'
+                      : 'bg-muted-foreground/30 hover:bg-primary/60 size-2 rounded-full transition-all duration-200 hover:scale-125'
                   }
                 />
               ))}
-              <span className="ml-1.5 text-xs text-muted-foreground">
+              <span className="text-muted-foreground ml-1.5 text-xs">
                 0{activeSlide + 1} <span className="px-1">/</span> 0
                 {onboardingSlides.length}
               </span>
@@ -358,11 +352,14 @@ export function WelcomeExperience({
                     size="lg"
                     onClick={() => continueTo('/login?redirectTo=%2F')}
                     disabled={navigatingTo !== null}
-                    className="h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0 disabled:translate-y-0 sm:h-13"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0 disabled:translate-y-0"
                   >
                     {navigatingTo === '/login?redirectTo=%2F' ? (
                       <>
-                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         Opening sign in…
                       </>
                     ) : (
@@ -378,11 +375,14 @@ export function WelcomeExperience({
                     size="lg"
                     onClick={() => continueTo('/register?redirectTo=%2F')}
                     disabled={navigatingTo !== null}
-                    className="h-12 rounded-xl border-border bg-card px-5 text-foreground transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-accent hover:text-accent-foreground active:translate-y-0 disabled:translate-y-0 sm:h-13"
+                    className="border-border bg-card text-foreground hover:border-primary/60 hover:bg-accent hover:text-accent-foreground sm:h-13 h-12 rounded-xl px-5 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:translate-y-0"
                   >
                     {navigatingTo === '/register?redirectTo=%2F' ? (
                       <>
-                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         Opening sign up…
                       </>
                     ) : (
@@ -395,11 +395,14 @@ export function WelcomeExperience({
                     size="lg"
                     onClick={() => continueTo('/')}
                     disabled={navigatingTo !== null}
-                    className="h-12 rounded-xl border-border bg-card px-5 text-foreground transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-accent hover:text-accent-foreground active:translate-y-0 disabled:translate-y-0 sm:h-13"
+                    className="border-border bg-card text-foreground hover:border-primary/60 hover:bg-accent hover:text-accent-foreground sm:h-13 h-12 rounded-xl px-5 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:translate-y-0"
                   >
                     {navigatingTo === '/' ? (
                       <>
-                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         Opening home…
                       </>
                     ) : (
@@ -417,7 +420,7 @@ export function WelcomeExperience({
                         Math.min(current + 1, onboardingSlides.length - 1),
                       )
                     }
-                    className="h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0 sm:h-13"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0"
                   >
                     {activeSlide === 0 ? 'Start your journey' : 'Keep going'}
                     <ArrowRight />
@@ -430,7 +433,7 @@ export function WelcomeExperience({
                       onClick={() =>
                         setActiveSlide((current) => Math.max(current - 1, 0))
                       }
-                      className="h-12 rounded-xl px-4 text-muted-foreground transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-muted hover:text-foreground active:translate-y-0"
+                      className="text-muted-foreground hover:bg-muted hover:text-foreground h-12 rounded-xl px-4 transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 active:translate-y-0"
                     >
                       <ArrowLeft />
                       Back
@@ -441,14 +444,14 @@ export function WelcomeExperience({
                     variant="ghost"
                     size="lg"
                     onClick={() => setActiveSlide(onboardingSlides.length - 1)}
-                    className="h-12 rounded-xl px-4 text-muted-foreground transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-muted hover:text-foreground active:translate-y-0 sm:ml-auto"
+                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-12 rounded-xl px-4 transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 active:translate-y-0 sm:ml-auto"
                   >
                     Skip intro
                   </Button>
                 </>
               )}
             </div>
-            <p className="mt-3 text-[11px] leading-5 text-subtle sm:mt-5 sm:text-xs">
+            <p className="text-subtle mt-3 text-[11px] leading-5 sm:mt-5 sm:text-xs">
               {isLastSlide
                 ? t.guestWorkspace.splashHint
                 : 'No pressure. No perfect starting point. Just you, moving forward.'}
@@ -467,7 +470,7 @@ export function WelcomeExperience({
           </section>
         </div>
 
-        <footer className="flex items-center justify-between border-t border-border pt-3 text-[10px] tracking-wide text-subtle sm:pt-4 sm:text-xs">
+        <footer className="border-border text-subtle flex items-center justify-between border-t pt-3 text-[10px] tracking-wide sm:pt-4 sm:text-xs">
           <span>SMALL STEPS. REAL STRENGTH.</span>
           <span className="inline-flex items-center gap-1.5">
             <span className="bg-primary size-1.5 rounded-full" />
@@ -480,7 +483,9 @@ export function WelcomeExperience({
 }
 
 export function SplashScreen() {
-  return <WelcomeExperience onComplete={() => undefined} persistCompletion={false} />;
+  return (
+    <WelcomeExperience onComplete={() => undefined} persistCompletion={false} />
+  );
 }
 
 export function FirstVisitGate({
