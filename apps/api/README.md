@@ -84,11 +84,18 @@ The active environment appears in the startup log and in the `environment` field
 
 Every path under `/v1/admin` first passes the shared `authorize('admin')` guard, even a path that does not exist: no or malformed token is `401 UNAUTHENTICATED`, an expired one `401 SESSION_EXPIRED`, and a signed-in user who is not an active admin `403 FORBIDDEN`. Roles are read from the database on each request, and denials are logged by user id.
 
-| Method | Path                   | Who            | Description                                                                                                                                  |
-| ------ | ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }`: the user's own fitness goals, in canonical order.                                                                               |
-| `PUT`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }` replaces the selection. One or more of `weight_loss`, `muscle_building`, `strength`, `endurance`, `general_fitness`, `mobility`. |
-| `GET`  | `/v1/admin/session`    | Admin          | `{ account }`. The admin dashboard calls it before it opens: `200` for an active admin, `403 FORBIDDEN` otherwise.                           |
+| Method | Path                                       | Who            | Description                                                                                                                                                                      |
+| ------ | ------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/v1/me/fitness-goals`                     | Signed-in user | `{ goals }`: the user's own fitness goals, in canonical order.                                                                                                                   |
+| `PUT`  | `/v1/me/fitness-goals`                     | Signed-in user | `{ goals }` replaces the selection. One or more of `weight_loss`, `muscle_building`, `strength`, `endurance`, `general_fitness`, `mobility`.                                     |
+| `GET`  | `/v1/admin/session`                        | Admin          | `{ account }`. The admin dashboard calls it before it opens: `200` for an active admin, `403 FORBIDDEN` otherwise.                                                               |
+| `GET`  | `/v1/me/coach-application`                 | Signed-in user | The caller's latest coach application and its status (`pending`, `approved` or `rejected`), or `404` if they never applied.                                                      |
+| `POST` | `/v1/me/coach-application`                 | Signed-in user | `{ headline, bio, qualifications, experienceYears, specialties, ageGroups }`. Always created `pending` (`201`). `409 CONFLICT` while another application is pending or approved. |
+| `GET`  | `/v1/coaches`                              | Signed-in user | `{ coaches }`: only approved coaches with an active account and the coach role. `?specialty=` and `?ageGroup=` filter.                                                           |
+| `GET`  | `/v1/admin/coach-applications`             | Admin          | `{ applications }`, newest first, with the applicant's name. `?status=pending` filters.                                                                                          |
+| `GET`  | `/v1/admin/coach-applications/:id`         | Admin          | One application.                                                                                                                                                                 |
+| `POST` | `/v1/admin/coach-applications/:id/approve` | Admin          | Approves a pending application and grants the `coach` role in the same transaction. Records reviewer and time. `409` if already reviewed.                                        |
+| `POST` | `/v1/admin/coach-applications/:id/reject`  | Admin          | `{ reason? }`. Rejects a pending application; no role is granted. The applicant sees the reason. `409` if already reviewed.                                                      |
 
 The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 

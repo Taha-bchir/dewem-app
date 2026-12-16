@@ -12,8 +12,14 @@ import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAdminRoutes } from './routes/admin';
 import { createAuthRoutes } from './routes/auth';
+import {
+  createCoachApplicationAdminRoutes,
+  createCoachApplicationRoutes,
+  createCoachDiscoveryRoutes,
+} from './routes/coach-applications';
 import { createFitnessGoalRoutes } from './routes/fitness-goals';
 import { createProfileRoutes } from './routes/profile';
+import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
 
 export const app = new Hono();
@@ -43,6 +49,7 @@ const supabase = {
 const verifyAccessToken = createAccessTokenVerifier({ url: supabase.url });
 const profiles = createSupabaseProfileStore(supabase);
 const fitnessGoals = createSupabaseFitnessGoalStore(supabase);
+const coachApplications = createSupabaseCoachApplicationStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -74,8 +81,32 @@ app.route(
   createFitnessGoalRoutes({ authorize, goals: fitnessGoals, logger }),
 );
 
+app.route(
+  '/v1/me/coach-application',
+  createCoachApplicationRoutes({
+    authorize,
+    applications: coachApplications,
+    logger,
+  }),
+);
+app.route(
+  '/v1/coaches',
+  createCoachDiscoveryRoutes({ authorize, applications: coachApplications }),
+);
+
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.
-app.route('/v1/admin', createAdminRoutes({ authorize, modules: {} }));
+app.route(
+  '/v1/admin',
+  createAdminRoutes({
+    authorize,
+    modules: {
+      '/coach-applications': createCoachApplicationAdminRoutes({
+        applications: coachApplications,
+        logger,
+      }),
+    },
+  }),
+);
 
 app.get('/health', (c) =>
   c.json({

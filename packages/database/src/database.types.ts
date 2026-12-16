@@ -124,6 +124,72 @@ export type Database = {
           },
         ];
       };
+      coach_applications: {
+        Row: {
+          id: string;
+          user_id: string;
+          status: Database['public']['Enums']['coach_application_status'];
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          decision_reason: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          status?: Database['public']['Enums']['coach_application_status'];
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          decision_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          status?: Database['public']['Enums']['coach_application_status'];
+          headline?: string;
+          bio?: string;
+          qualifications?: string;
+          experience_years?: number;
+          specialties?: Database['public']['Enums']['fitness_goal'][];
+          age_groups?: Database['public']['Enums']['age_group'][];
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          decision_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'coach_applications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'coach_applications_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -134,6 +200,28 @@ export type Database = {
       set_fitness_goals: {
         Args: { goals: Database['public']['Enums']['fitness_goal'][] };
         Returns: Database['public']['Tables']['user_fitness_goals']['Row'][];
+      };
+      review_coach_application: {
+        Args: {
+          application_id: string;
+          decision: Database['public']['Enums']['coach_application_status'];
+          reason?: string | null;
+        };
+        Returns: Database['public']['Tables']['coach_applications']['Row'];
+      };
+      list_active_coaches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          user_id: string;
+          display_name: string | null;
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          approved_at: string;
+        }[];
       };
     };
     Enums: {
@@ -146,6 +234,8 @@ export type Database = {
         | 'endurance'
         | 'general_fitness'
         | 'mobility';
+      coach_application_status: 'pending' | 'approved' | 'rejected';
+      age_group: 'children' | 'teens' | 'adults' | 'seniors';
     };
     CompositeTypes: Record<string, never>;
   };

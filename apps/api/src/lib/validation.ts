@@ -37,3 +37,17 @@ export function readQuery<T extends z.ZodType>(
   }
   return result.data;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Reads a UUID path parameter. Anything else cannot name a row, so it answers NOT_FOUND
+ * like an id that does not exist, and never reaches the database.
+ */
+export function readIdParam(c: Context, name = 'id'): string {
+  const value = c.req.param(name);
+  if (!value || !UUID.test(value)) {
+    throw new AppError('NOT_FOUND');
+  }
+  return value.toLowerCase();
+}
