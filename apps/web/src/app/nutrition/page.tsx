@@ -6,6 +6,7 @@ export default function NutritionPage() {
       title="Nutrition"
       description="Build healthy eating habits and keep nutrition information in one place."
       features={['Meal journal', 'Nutrition overview']}
+      allowedRoles={['member']}
     />
   );
 }

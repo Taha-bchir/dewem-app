@@ -6,6 +6,7 @@ export default function TrainPage() {
       title="Train"
       description="Explore exercises and programs, then keep your workouts organized."
       features={['Exercise library', 'Training programs', 'Workout history']}
+      allowedRoles={['member']}
     />
   );
 }
