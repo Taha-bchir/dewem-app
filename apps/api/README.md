@@ -82,10 +82,13 @@ The active environment appears in the startup log and in the `environment` field
 
 ### Sprint 2 endpoints
 
+Every path under `/v1/admin` first passes the shared `authorize('admin')` guard, even a path that does not exist: no or malformed token is `401 UNAUTHENTICATED`, an expired one `401 SESSION_EXPIRED`, and a signed-in user who is not an active admin `403 FORBIDDEN`. Roles are read from the database on each request, and denials are logged by user id.
+
 | Method | Path                   | Who            | Description                                                                                                                                  |
 | ------ | ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }`: the user's own fitness goals, in canonical order.                                                                               |
 | `PUT`  | `/v1/me/fitness-goals` | Signed-in user | `{ goals }` replaces the selection. One or more of `weight_loss`, `muscle_building`, `strength`, `endurance`, `general_fitness`, `mobility`. |
+| `GET`  | `/v1/admin/session`    | Admin          | `{ account }`. The admin dashboard calls it before it opens: `200` for an active admin, `403 FORBIDDEN` otherwise.                           |
 
 The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 

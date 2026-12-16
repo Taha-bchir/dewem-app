@@ -10,6 +10,7 @@ import { getDb } from './lib/db';
 import { logger } from './lib/logger';
 import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { createAdminRoutes } from './routes/admin';
 import { createAuthRoutes } from './routes/auth';
 import { createFitnessGoalRoutes } from './routes/fitness-goals';
 import { createProfileRoutes } from './routes/profile';
@@ -72,6 +73,9 @@ app.route(
   '/v1/me/fitness-goals',
   createFitnessGoalRoutes({ authorize, goals: fitnessGoals, logger }),
 );
+
+// The admin dashboard's API: every path under /v1/admin requires an active admin account.
+app.route('/v1/admin', createAdminRoutes({ authorize, modules: {} }));
 
 app.get('/health', (c) =>
   c.json({
