@@ -98,6 +98,185 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_fitness_goals: {
+        Row: {
+          user_id: string;
+          goal: Database['public']['Enums']['fitness_goal'];
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          goal: Database['public']['Enums']['fitness_goal'];
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          goal?: Database['public']['Enums']['fitness_goal'];
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_fitness_goals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      coach_applications: {
+        Row: {
+          id: string;
+          user_id: string;
+          status: Database['public']['Enums']['coach_application_status'];
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          decision_reason: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          status?: Database['public']['Enums']['coach_application_status'];
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          decision_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          status?: Database['public']['Enums']['coach_application_status'];
+          headline?: string;
+          bio?: string;
+          qualifications?: string;
+          experience_years?: number;
+          specialties?: Database['public']['Enums']['fitness_goal'][];
+          age_groups?: Database['public']['Enums']['age_group'][];
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          decision_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'coach_applications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'coach_applications_reviewed_by_fkey';
+            columns: ['reviewed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      routines: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          level: Database['public']['Enums']['training_level'];
+          goal: Database['public']['Enums']['fitness_goal'];
+          duration_minutes: number;
+          exercises: Json;
+          status: Database['public']['Enums']['routine_status'];
+          published_at: string | null;
+          created_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description: string;
+          level: Database['public']['Enums']['training_level'];
+          goal: Database['public']['Enums']['fitness_goal'];
+          duration_minutes: number;
+          exercises: Json;
+          status?: Database['public']['Enums']['routine_status'];
+          published_at?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          level?: Database['public']['Enums']['training_level'];
+          goal?: Database['public']['Enums']['fitness_goal'];
+          duration_minutes?: number;
+          exercises?: Json;
+          status?: Database['public']['Enums']['routine_status'];
+          published_at?: string | null;
+          created_by?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routines_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'routines_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      routine_events: {
+        Row: {
+          id: number;
+          routine_id: string;
+          action: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id: string | null;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: never;
+          routine_id: string;
+          action: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Update: {
+          id?: never;
+          routine_id?: string;
+          action?: 'created' | 'updated' | 'published' | 'unpublished';
+          actor_id?: string | null;
+          occurred_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -105,10 +284,47 @@ export type Database = {
         Args: { required_role: Database['public']['Enums']['app_role'] };
         Returns: boolean;
       };
+      set_fitness_goals: {
+        Args: { goals: Database['public']['Enums']['fitness_goal'][] };
+        Returns: Database['public']['Tables']['user_fitness_goals']['Row'][];
+      };
+      review_coach_application: {
+        Args: {
+          application_id: string;
+          decision: Database['public']['Enums']['coach_application_status'];
+          reason?: string | null;
+        };
+        Returns: Database['public']['Tables']['coach_applications']['Row'];
+      };
+      list_active_coaches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          user_id: string;
+          display_name: string | null;
+          headline: string;
+          bio: string;
+          qualifications: string;
+          experience_years: number;
+          specialties: Database['public']['Enums']['fitness_goal'][];
+          age_groups: Database['public']['Enums']['age_group'][];
+          approved_at: string;
+        }[];
+      };
     };
     Enums: {
       app_role: 'member' | 'coach' | 'admin';
       account_status: 'active' | 'suspended';
+      fitness_goal:
+        | 'weight_loss'
+        | 'muscle_building'
+        | 'strength'
+        | 'endurance'
+        | 'general_fitness'
+        | 'mobility';
+      coach_application_status: 'pending' | 'approved' | 'rejected';
+      age_group: 'children' | 'teens' | 'adults' | 'seniors';
+      routine_status: 'draft' | 'published';
+      training_level: 'beginner' | 'intermediate' | 'advanced';
     };
     CompositeTypes: Record<string, never>;
   };
