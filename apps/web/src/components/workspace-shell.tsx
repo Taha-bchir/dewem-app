@@ -33,6 +33,12 @@ import { workspaceNavigation } from '@/lib/workspace-navigation';
 function AuthenticatedWorkspaceShell({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  return <WorkspaceShellContent>{children}</WorkspaceShellContent>;
+}
+
+function WorkspaceShellContent({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
   const router = useRouter();
   const { roles, clear } = useAccountRole();
@@ -51,7 +57,7 @@ function AuthenticatedWorkspaceShell({
     try {
       await signOut(everywhere);
       clear();
-      router.replace('/login?signedOut=1');
+      router.replace('/');
       router.refresh();
     } catch (error) {
       setSignOutError(

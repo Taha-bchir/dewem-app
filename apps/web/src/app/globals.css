@@ -87,6 +87,12 @@
   --color-dewem-coral: #ff5c6c;
   --color-dewem-ink: #07080c;
   --color-dewem-cream: #f5efe4;
+  --color-dewem-background: var(--background);
+  --color-dewem-border: var(--border);
+  --color-dewem-blue: var(--primary);
+  --color-dewem-muted: var(--muted-foreground);
+  --color-dewem-surface: var(--card);
+  --color-dewem-teal: var(--primary);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.85);
   --radius-lg: var(--radius);

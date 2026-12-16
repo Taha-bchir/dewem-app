@@ -12,7 +12,15 @@ export const REFRESH_TOKEN_COOKIE = 'dewem_refresh_token';
 
 /** The refresh token is only sent to the auth endpoints, which are the only ones using it. */
 export const REFRESH_TOKEN_COOKIE_PATH = '/v1/auth';
-export const REFRESH_TOKEN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+/**
+ * Both cookies last 30 days. The access token inside expires much sooner (about an hour),
+ * but the cookie is kept on purpose: an expired token still reaches the API, which answers
+ * `SESSION_EXPIRED`, and the client knows to call `POST /v1/auth/refresh`. If the cookie
+ * expired with the token, the API would answer `UNAUTHENTICATED` and the user would look
+ * signed out while their refresh token is still valid.
+ */
+export const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 export type SessionCookieSettings = {
   /** Send cookies over HTTPS only. On in production. */
@@ -27,18 +35,16 @@ export function setSessionCookies(
   c: Context,
   session: AuthSession,
   settings: SessionCookieSettings,
-  nowMs: number = Date.now(),
 ) {
   setCookie(c, ACCESS_TOKEN_COOKIE, session.accessToken, {
     ...baseOptions(settings),
     path: '/',
-    // The cookie expires with the token it holds.
-    maxAge: Math.max(0, session.expiresAt - Math.floor(nowMs / 1000)),
+    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
   });
   setCookie(c, REFRESH_TOKEN_COOKIE, session.refreshToken, {
     ...baseOptions(settings),
     path: REFRESH_TOKEN_COOKIE_PATH,
-    maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
+    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
   });
 }
 

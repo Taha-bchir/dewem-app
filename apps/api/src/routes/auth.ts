@@ -41,8 +41,6 @@ export type AuthRouteDeps = {
   webAppUrl: string;
   cookies: SessionCookieSettings;
   logger: Logger;
-  /** Current time in milliseconds. Tests replace it. */
-  now?: () => number;
 };
 
 /**
@@ -72,7 +70,6 @@ const toIso = (unixSeconds: number) =>
 /** Registration, sign-in, sign-out and sessions, plus email verification and password recovery. */
 export function createAuthRoutes(deps: AuthRouteDeps) {
   const { gateway, logger } = deps;
-  const now = deps.now ?? Date.now;
   const emailLink = (path: string) => new URL(path, deps.webAppUrl).toString();
 
   /** Ends a session on the server. Failure only means it was already gone. */
@@ -122,7 +119,7 @@ export function createAuthRoutes(deps: AuthRouteDeps) {
     });
     await refuseIfSuspended(c, profile, session.accessToken);
 
-    setSessionCookies(c, session, deps.cookies, now());
+    setSessionCookies(c, session, deps.cookies);
     if (event) {
       logger.info(event, {
         requestId: c.get('requestId'),
@@ -211,20 +208,35 @@ export function createAuthRoutes(deps: AuthRouteDeps) {
     } catch {
       accessToken = undefined;
     }
-
-    // The access cookie may have expired already; the refresh token still finds the session.
     const refreshToken = readRefreshTokenCookie(c);
-    if (!accessToken && refreshToken) {
+
+    let revoked = false;
+    if (accessToken) {
       try {
-        accessToken = (await gateway.refresh(refreshToken)).accessToken;
+        await gateway.signOut(accessToken, scope);
+        revoked = true;
+      } catch {
+        // Most likely the access token has expired; the refresh token is tried next.
+      }
+    }
+    // The access token may have expired (its cookie outlives it), but the refresh token
+    // still finds the session, so it is still ended on the server.
+    if (!revoked && refreshToken) {
+      try {
+        const current = await gateway.refresh(refreshToken);
+        await gateway.signOut(current.accessToken, scope);
+        revoked = true;
       } catch {
         // The session has already ended.
       }
     }
-
-    if (accessToken) {
-      await revokeSession(c, accessToken, scope);
+    if (!revoked && (accessToken || refreshToken)) {
+      logger.warn('Could not revoke a session', {
+        requestId: c.get('requestId'),
+        scope,
+      });
     }
+
     clearSessionCookies(c, deps.cookies);
     return c.body(null, 204);
   });

@@ -188,7 +188,7 @@ describe('POST /v1/auth/verify-email', () => {
         'secure',
         'samesite=lax',
         'path=/',
-        'max-age=3600',
+        'max-age=2592000',
       ]),
     });
     expect(cookies.get('dewem_refresh_token')).toEqual({
@@ -198,6 +198,7 @@ describe('POST /v1/auth/verify-email', () => {
         'secure',
         'samesite=lax',
         'path=/v1/auth',
+        'max-age=2592000',
       ]),
     });
   });
@@ -524,6 +525,50 @@ describe('POST /v1/auth/sign-out', () => {
     expect(response.status).toBe(204);
     expect(gateway.refresh).toHaveBeenCalledWith('old-refresh');
     expect(gateway.signOut).toHaveBeenCalledWith(fresh.accessToken, 'local');
+  });
+
+  it('still ends the session when the access token in the cookie has expired', async () => {
+    const { app, gateway, logger } = createAuthTestApp();
+    const fresh = sessionFor(userA, 'new');
+    // Supabase refuses the expired token, then accepts the refreshed one.
+    gateway.signOut
+      .mockRejectedValueOnce(new AppError('SESSION_EXPIRED'))
+      .mockResolvedValueOnce();
+    gateway.refresh.mockResolvedValue(fresh);
+
+    const response = await app.request('/v1/auth/sign-out?everywhere=true', {
+      method: 'POST',
+      headers: {
+        Cookie:
+          'dewem_access_token=expired-token; dewem_refresh_token=old-refresh',
+      },
+    });
+
+    expect(response.status).toBe(204);
+    expect(gateway.signOut).toHaveBeenNthCalledWith(
+      1,
+      'expired-token',
+      'global',
+    );
+    expect(gateway.refresh).toHaveBeenCalledWith('old-refresh');
+    expect(gateway.signOut).toHaveBeenNthCalledWith(
+      2,
+      fresh.accessToken,
+      'global',
+    );
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('does not refresh when the access token ended the session', async () => {
+    const { app, gateway } = createAuthTestApp();
+
+    await app.request('/v1/auth/sign-out', {
+      method: 'POST',
+      headers: { Cookie: cookieHeader(sessionFor(userA)) },
+    });
+
+    expect(gateway.signOut).toHaveBeenCalledTimes(1);
+    expect(gateway.refresh).not.toHaveBeenCalled();
   });
 
   it('always succeeds, even without a session or when Supabase fails', async () => {

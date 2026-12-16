@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function ApiDocsPage() {
   return (
-    <main className="min-h-screen">
-      <header className="border-border bg-card border-b">
+    <main className="bg-background text-foreground min-h-screen">
+      <header className="border-border bg-background border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link
             className="focus-visible:outline-ring flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -24,7 +24,7 @@ export default function ApiDocsPage() {
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <Link
-              className="text-muted-foreground hover:text-primary focus-visible:outline-primary text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="text-muted-foreground hover:text-primary focus-visible:outline-primary text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
               href="/"
             >
               Back to home

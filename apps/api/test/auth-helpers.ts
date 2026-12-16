@@ -98,7 +98,6 @@ export function createAuthTestApp(overrides: Partial<AuthRouteDeps> = {}) {
     webAppUrl: WEB_APP_URL,
     cookies: { secure: true },
     logger,
-    now: () => NOW_MS,
     ...overrides,
   };
 

@@ -97,9 +97,9 @@ You can send example requests from [test/health.http](test/health.http) with the
 
 The auth endpoints in [src/routes/auth.ts](src/routes/auth.ts) call Supabase Auth with the publishable key, through [`@supabase/server`](https://github.com/supabase/server).
 
-- **Session cookies.** Endpoints that start a session set two cookies: `dewem_access_token` (path `/`, expires with the token) and `dewem_refresh_token` (path `/v1/auth`, 30 days). Both are `HttpOnly` and `SameSite=Lax`, and `Secure` in production. Tokens are never in response bodies, so page scripts can't read them.
+- **Session cookies.** Endpoints that start a session set two cookies: `dewem_access_token` (path `/`) and `dewem_refresh_token` (path `/v1/auth`). Both last 30 days, are `HttpOnly` and `SameSite=Lax`, and `Secure` in production. Tokens are never in response bodies, so page scripts can't read them.
 - **Calling the API from the browser.** Send requests with `credentials: 'include'`. CORS only allows `WEB_APP_URL`. The web app and the API must share a site (for example `app.dewem.com` and `api.dewem.com`) for the cookies to be sent.
-- **Expired sessions.** Access tokens last about an hour. When an endpoint answers `SESSION_EXPIRED`, call `POST /v1/auth/refresh` once and retry. If that fails too, the user signs in again.
+- **Expired sessions.** Access tokens last about an hour, but their cookie is kept for 30 days on purpose: an expired token still reaches the API, which answers `SESSION_EXPIRED` rather than `UNAUTHENTICATED`. Call `POST /v1/auth/refresh` once and retry. If that fails too, the user signs in again. Sign-out also uses the refresh token when the access token has expired, so the session always ends on the server.
 - **Protected endpoints** use `authorize` (see [Roles](#roles-and-protected-endpoints)).
 - **Safe answers about accounts.** A wrong email and a wrong password both return `INVALID_CREDENTIALS`. Resending a verification email and password reset answer the same way whether or not an account exists. Registering an email that's taken returns `CONFLICT` with a generic message; with email confirmation on, Supabase hides even that and the answer is the usual `202`.
 - **Suspended accounts** (`profiles.status = 'suspended'`) can't sign in, and lose their session at the next refresh or `GET /v1/auth/session`.
