@@ -189,12 +189,58 @@ export function createMemoryRoutineStore() {
     [...rows.values()].filter((row) => row.status === 'published');
 
   const store: RoutineStore = {
-    listPublished: vi.fn(async ({ filters = {} }) =>
-      published()
+    listPublished: vi.fn(async ({ filters = {}, page }) => {
+      const q = filters.q?.toLowerCase();
+      const matching = published()
+        .filter(
+          (row) =>
+            !q ||
+            row.title.toLowerCase().includes(q) ||
+            row.description.toLowerCase().includes(q),
+        )
         .filter((row) => !filters.goal || row.goal === filters.goal)
         .filter((row) => !filters.level || row.level === filters.level)
-        .filter((row) => !filters.goals || filters.goals.includes(row.goal)),
-    ),
+        .filter((row) => !filters.goals || filters.goals.includes(row.goal))
+        .filter(
+          (row) =>
+            filters.minDuration === undefined ||
+            row.durationMinutes >= filters.minDuration,
+        )
+        .filter(
+          (row) =>
+            filters.maxDuration === undefined ||
+            row.durationMinutes <= filters.maxDuration,
+        )
+        .filter(
+          (row) =>
+            !filters.equipment ||
+            (row.equipment.length > 0 &&
+              row.equipment.every(
+                (item) => item === 'none' || filters.equipment?.includes(item),
+              )),
+        )
+        .sort(
+          (a, b) =>
+            (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '') ||
+            a.id.localeCompare(b.id),
+        );
+      return {
+        total: matching.length,
+        routines: matching
+          .slice(page.offset, page.offset + page.limit)
+          .map((row) => ({
+            id: row.id,
+            title: row.title,
+            description: row.description,
+            goal: row.goal,
+            level: row.level,
+            durationMinutes: row.durationMinutes,
+            equipment: row.equipment,
+            exerciseCount: row.exercises.length,
+            publishedAt: row.publishedAt ?? '',
+          })),
+      };
+    }),
     getPublished: vi.fn(async ({ id }) => {
       const row = rows.get(id);
       return row?.status === 'published' ? row : null;

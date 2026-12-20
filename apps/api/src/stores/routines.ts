@@ -2,9 +2,12 @@ import { AppError } from '@dewem/utils';
 import type { Tables, TablesUpdate } from '@dewem/database/types';
 import type {
   CreateRoutineInput,
+  Equipment,
   FitnessGoal,
   Routine,
+  RoutineDetail,
   RoutineExercise,
+  RoutineSummary,
   RoutineStatus,
   TrainingLevel,
   UpdateRoutineInput,
@@ -20,17 +23,38 @@ import {
 type Caller = { accessToken: string };
 
 export type RoutineLibraryFilters = {
+  /** Text matched against title and description, case-insensitively. */
+  q?: string;
   goal?: FitnessGoal;
   level?: TrainingLevel;
   /** Keeps routines for any of these goals. */
   goals?: FitnessGoal[];
+  /** Inclusive, in minutes. */
+  minDuration?: number;
+  maxDuration?: number;
+  /**
+   * Keeps routines that list equipment and need nothing outside this set. `none` routines
+   * always match.
+   */
+  equipment?: Equipment[];
+};
+
+export type RoutinePage = { limit: number; offset: number };
+
+export type RoutineLibraryResult = {
+  routines: RoutineSummary[];
+  /** Routines matching the filters, across all pages. */
+  total: number;
 };
 
 export type RoutineStore = {
-  /** The member library: published routines only, newest first. */
+  /**
+   * The member library: published routines only, as summaries, newest published first
+   * (ties by id). Filters combine with AND.
+   */
   listPublished(
-    caller: Caller & { filters?: RoutineLibraryFilters },
-  ): Promise<Routine[]>;
+    caller: Caller & { filters?: RoutineLibraryFilters; page: RoutinePage },
+  ): Promise<RoutineLibraryResult>;
   /** One published routine, or `null` if it does not exist or is not published. */
   getPublished(caller: Caller & { id: string }): Promise<Routine | null>;
   /** Admin: every routine, drafts included, most recently changed first. */
@@ -71,6 +95,75 @@ export function toRoutine(row: RoutineRow): Routine {
   };
 }
 
+const SUMMARY_COLUMNS =
+  'id, title, description, goal, level, duration_minutes, equipment, exercises, published_at';
+
+type SummaryRow = Pick<
+  RoutineRow,
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'goal'
+  | 'level'
+  | 'duration_minutes'
+  | 'equipment'
+  | 'exercises'
+  | 'published_at'
+>;
+
+export function toRoutineSummary(row: SummaryRow): RoutineSummary {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    goal: row.goal,
+    level: row.level,
+    durationMinutes: row.duration_minutes,
+    equipment: row.equipment,
+    exerciseCount: Array.isArray(row.exercises) ? row.exercises.length : 0,
+    // Only published rows are read, and those always have a publication time.
+    publishedAt: toIso(row.published_at ?? new Date(0).toISOString()),
+  };
+}
+
+/**
+ * A published routine for the detail view: exercises in stored order with a 1-based
+ * `position`, and optional exercise fields that are absent left out rather than filled in.
+ */
+export function toRoutineDetail(routine: Routine): RoutineDetail {
+  const { status, exercises, publishedAt, ...rest } = routine;
+  void status;
+  return {
+    ...rest,
+    publishedAt: publishedAt ?? routine.updatedAt,
+    exercises: exercises.map((exercise, index) => ({
+      position: index + 1,
+      name: exercise.name,
+      sets: exercise.sets,
+      ...(exercise.reps != null && { reps: exercise.reps }),
+      ...(exercise.durationSeconds != null && {
+        durationSeconds: exercise.durationSeconds,
+      }),
+      ...(exercise.restSeconds != null && {
+        restSeconds: exercise.restSeconds,
+      }),
+      ...(exercise.notes ? { notes: exercise.notes } : {}),
+    })),
+  };
+}
+
+/**
+ * Builds the PostgREST `or` filter that matches `q` in the title or description. The text is
+ * a literal: LIKE wildcards (`%`, `_`, `\`) are escaped, `*` (which PostgREST rewrites to `%`)
+ * becomes the single-character wildcard `_`, and the value is double-quoted so commas and
+ * parentheses cannot end it early.
+ */
+export function buildSearchFilter(q: string): string {
+  const like = `%${q.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_')}%`;
+  const quoted = `"${like.replace(/[\\"]/g, '\\$&')}"`;
+  return `title.ilike.${quoted},description.ilike.${quoted}`;
+}
+
 function toColumns(
   input: UpdateRoutineInput,
 ): Omit<TablesUpdate<'routines'>, 'status' | 'published_at'> {
@@ -108,19 +201,46 @@ export function createSupabaseRoutineStore(
   const asUser = createUserClientFactory(config);
 
   return {
-    async listPublished({ accessToken, filters = {} }) {
+    async listPublished({ accessToken, filters = {}, page }) {
       let query = asUser(accessToken)
         .from('routines')
-        .select('*')
+        .select(SUMMARY_COLUMNS, { count: 'exact' })
         .eq('status', 'published')
-        .order('published_at', { ascending: false });
+        .order('published_at', { ascending: false })
+        .order('id', { ascending: true });
+      if (filters.q) query = query.or(buildSearchFilter(filters.q));
       if (filters.goal) query = query.eq('goal', filters.goal);
       if (filters.level) query = query.eq('level', filters.level);
       if (filters.goals) query = query.in('goal', filters.goals);
+      if (filters.minDuration !== undefined) {
+        query = query.gte('duration_minutes', filters.minDuration);
+      }
+      if (filters.maxDuration !== undefined) {
+        query = query.lte('duration_minutes', filters.maxDuration);
+      }
+      if (filters.equipment) {
+        const allowed = [...new Set([...filters.equipment, 'none' as const])];
+        query = query
+          .overlaps('equipment', allowed)
+          .containedBy('equipment', allowed);
+      }
 
-      const { data, error } = await query;
-      if (error) throw databaseError(error);
-      return (data ?? []).map(toRoutine);
+      const { data, error, count } = await query.range(
+        page.offset,
+        page.offset + page.limit - 1,
+      );
+      if (error) {
+        // PostgREST refuses an offset past the last row: that is just an empty page.
+        if (error.code === 'PGRST103') {
+          const total = /only (\d+) rows?/.exec(error.details ?? '')?.[1];
+          return { routines: [], total: total ? Number(total) : 0 };
+        }
+        throw databaseError(error);
+      }
+      return {
+        routines: (data ?? []).map(toRoutineSummary),
+        total: count ?? data?.length ?? 0,
+      };
     },
 
     async getPublished({ accessToken, id }) {
