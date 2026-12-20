@@ -91,6 +91,7 @@ const routineRow = {
   goal: 'strength',
   duration_minutes: 30,
   exercises: [{ name: 'Squat', sets: 3, reps: 5 }],
+  equipment: ['barbell', 'bench'],
   status: 'published',
   published_at: '2026-12-16T11:00:00+00:00',
   created_by: scope.userId,
@@ -304,6 +305,7 @@ describe('routine store', () => {
     expect(calls).toContainEqual(['in', 'goal', ['strength', 'mobility']]);
     expect(routines[0]).toMatchObject({
       durationMinutes: 30,
+      equipment: ['barbell', 'bench'],
       publishedAt: '2026-12-16T11:00:00.000Z',
     });
   });
@@ -333,6 +335,7 @@ describe('routine store', () => {
         goal: 'strength',
         durationMinutes: 30,
         exercises: [{ name: 'Squat', sets: 3, reps: 5 }],
+        equipment: ['barbell'],
       },
     });
 
@@ -340,6 +343,7 @@ describe('routine store', () => {
     expect(insert).not.toHaveProperty('status');
     expect(insert).toMatchObject({
       duration_minutes: 30,
+      equipment: ['barbell'],
       created_by: scope.userId,
       updated_by: scope.userId,
     });
@@ -357,6 +361,21 @@ describe('routine store', () => {
     expect(calls).toContainEqual([
       'update',
       { title: 'New', updated_by: scope.userId },
+    ]);
+  });
+
+  it('saves equipment on update when given', async () => {
+    nextResult = { data: routineRow, error: null };
+
+    await store().update({
+      ...scope,
+      id: routineRow.id,
+      changes: { equipment: ['mat'] },
+    });
+
+    expect(calls).toContainEqual([
+      'update',
+      { equipment: ['mat'], updated_by: scope.userId },
     ]);
   });
 

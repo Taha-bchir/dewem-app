@@ -199,6 +199,7 @@ export type Database = {
           goal: Database['public']['Enums']['fitness_goal'];
           duration_minutes: number;
           exercises: Json;
+          equipment: Database['public']['Enums']['routine_equipment'][];
           status: Database['public']['Enums']['routine_status'];
           published_at: string | null;
           created_by: string | null;
@@ -214,6 +215,7 @@ export type Database = {
           goal: Database['public']['Enums']['fitness_goal'];
           duration_minutes: number;
           exercises: Json;
+          equipment?: Database['public']['Enums']['routine_equipment'][];
           status?: Database['public']['Enums']['routine_status'];
           published_at?: string | null;
           created_by?: string | null;
@@ -229,6 +231,7 @@ export type Database = {
           goal?: Database['public']['Enums']['fitness_goal'];
           duration_minutes?: number;
           exercises?: Json;
+          equipment?: Database['public']['Enums']['routine_equipment'][];
           status?: Database['public']['Enums']['routine_status'];
           published_at?: string | null;
           created_by?: string | null;
@@ -325,6 +328,15 @@ export type Database = {
       age_group: 'children' | 'teens' | 'adults' | 'seniors';
       routine_status: 'draft' | 'published';
       training_level: 'beginner' | 'intermediate' | 'advanced';
+      routine_equipment:
+        | 'none'
+        | 'dumbbells'
+        | 'kettlebell'
+        | 'resistance_band'
+        | 'barbell'
+        | 'pull_up_bar'
+        | 'bench'
+        | 'mat';
     };
     CompositeTypes: Record<string, never>;
   };

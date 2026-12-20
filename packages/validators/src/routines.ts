@@ -17,6 +17,22 @@ export const trainingLevelSchema = z.enum(TRAINING_LEVELS, {
 });
 export type TrainingLevel = z.infer<typeof trainingLevelSchema>;
 
+/** Matches the `routines_equipment_allowed` check. `none` means no equipment is needed. */
+export const EQUIPMENT = [
+  'none',
+  'dumbbells',
+  'kettlebell',
+  'resistance_band',
+  'barbell',
+  'pull_up_bar',
+  'bench',
+  'mat',
+] as const;
+export const equipmentSchema = z.enum(EQUIPMENT, {
+  error: 'Choose a supported piece of equipment.',
+});
+export type Equipment = z.infer<typeof equipmentSchema>;
+
 const wholeNumber = (min: number, max: number, label: string) =>
   z
     .number({ error: `Enter the ${label}.` })
@@ -67,10 +83,21 @@ const routineFields = {
     .array(routineExerciseSchema, { error: 'Add at least one exercise.' })
     .min(1, 'Add at least one exercise.')
     .max(50, 'Use 50 exercises or fewer.'),
+  equipment: z
+    .array(equipmentSchema, { error: 'Choose the equipment needed.' })
+    .refine((items) => new Set(items).size === items.length, {
+      message: 'List each piece of equipment once.',
+    })
+    .refine((items) => !items.includes('none') || items.length === 1, {
+      message: 'Choose "none" on its own, or list the equipment needed.',
+    }),
 };
 
 /** Creates a draft routine. Status is never accepted: new routines start as drafts. */
-export const createRoutineSchema = z.strictObject(routineFields);
+export const createRoutineSchema = z.strictObject({
+  ...routineFields,
+  equipment: routineFields.equipment.default([]),
+});
 export type CreateRoutineInput = z.infer<typeof createRoutineSchema>;
 
 /** Changes some fields of a routine. Publication has its own endpoints. */
@@ -91,6 +118,7 @@ export const routineSchema = z.object({
   goal: fitnessGoalSchema,
   durationMinutes: z.number().int(),
   exercises: z.array(routineExerciseSchema),
+  equipment: z.array(equipmentSchema),
   status: routineStatusSchema,
   publishedAt: z.iso.datetime({ offset: true }).nullable(),
   createdAt: z.iso.datetime({ offset: true }),
