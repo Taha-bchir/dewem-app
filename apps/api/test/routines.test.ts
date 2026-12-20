@@ -56,6 +56,30 @@ describe('routine schemas', () => {
     }
   });
 
+  it('defaults equipment to none listed and validates its values', () => {
+    const parsed = createRoutineSchema.parse(routine);
+    expect(parsed.equipment).toEqual([]);
+    expect(
+      createRoutineSchema.safeParse({ ...routine, equipment: ['kettlebell'] })
+        .success,
+    ).toBe(true);
+    for (const equipment of [['treadmill'], ['mat', 'mat'], 'mat']) {
+      expect(
+        createRoutineSchema.safeParse({ ...routine, equipment }).success,
+      ).toBe(false);
+    }
+    expect(
+      updateRoutineSchema.safeParse({ equipment: ['bench'] }).success,
+    ).toBe(true);
+    expect(updateRoutineSchema.safeParse({ equipment: ['x'] }).success).toBe(
+      false,
+    );
+    // An update without equipment must not reset it to the create default.
+    expect(updateRoutineSchema.parse({ title: 'T' })).not.toHaveProperty(
+      'equipment',
+    );
+  });
+
   it('accepts partial updates but not an empty one or a status', () => {
     expect(updateRoutineSchema.safeParse({ title: 'New title' }).success).toBe(
       true,

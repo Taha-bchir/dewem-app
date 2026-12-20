@@ -63,6 +63,7 @@ export function toRoutine(row: RoutineRow): Routine {
     durationMinutes: row.duration_minutes,
     // Validated by the API on every write.
     exercises: row.exercises as RoutineExercise[],
+    equipment: row.equipment,
     status: row.status,
     publishedAt: row.published_at ? toIso(row.published_at) : null,
     createdAt: toIso(row.created_at),
@@ -84,6 +85,7 @@ function toColumns(
       duration_minutes: input.durationMinutes,
     }),
     ...(input.exercises !== undefined && { exercises: input.exercises }),
+    ...(input.equipment !== undefined && { equipment: input.equipment }),
   };
 }
 
@@ -164,6 +166,7 @@ export function createSupabaseRoutineStore(
           goal: input.goal,
           duration_minutes: input.durationMinutes,
           exercises: input.exercises,
+          equipment: input.equipment,
           created_by: userId,
           updated_by: userId,
         })
