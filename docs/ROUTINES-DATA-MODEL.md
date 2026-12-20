@@ -38,7 +38,7 @@ Changes are logged in `public.routine_events`. Members read published rows only;
 
 ## Equipment values
 
-`none`, `dumbbells`, `kettlebell`, `resistance_band`, `barbell`, `pull_up_bar`, `bench`, `mat`. Enforced by the `routines_equipment_allowed` check and by `equipmentSchema` / `EQUIPMENT` in `@dewem/validators`. `none` marks a routine that needs nothing; `[]` means unspecified. The partial GIN index `routines_equipment_idx` covers published rows.
+`none`, `dumbbells`, `kettlebell`, `resistance_band`, `barbell`, `pull_up_bar`, `bench`, `mat`. Enforced by the `routines_equipment_allowed` check and by `equipmentSchema` / `EQUIPMENT` in `@dewem/validators`. `none` marks a routine that needs nothing and cannot be combined with other values (check and validator); `[]` means unspecified. The partial GIN index `routines_equipment_idx` covers published rows.
 
 ## Starter seed
 

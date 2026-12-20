@@ -87,6 +87,9 @@ const routineFields = {
     .array(equipmentSchema, { error: 'Choose the equipment needed.' })
     .refine((items) => new Set(items).size === items.length, {
       message: 'List each piece of equipment once.',
+    })
+    .refine((items) => !items.includes('none') || items.length === 1, {
+      message: 'Choose "none" on its own, or list the equipment needed.',
     }),
 };
 

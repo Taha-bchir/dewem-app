@@ -21,6 +21,8 @@ alter table public.routines
       'none', 'dumbbells', 'kettlebell', 'resistance_band',
       'barbell', 'pull_up_bar', 'bench', 'mat'
     ]::text[]
+    -- `none` says no equipment is needed, so it cannot be combined with anything.
+    and not ('none' = any (equipment) and cardinality(equipment) > 1)
   );
 
 comment on column public.routines.equipment is
@@ -104,7 +106,7 @@ begin
        ]'::jsonb),
       ('5eed0000-0000-4000-8000-000000000006'::uuid,
        'Morning Mobility Flow',
-       'Ten minutes on a mat to loosen the hips, spine and shoulders before the day starts.',
+       'Fifteen minutes on a mat to loosen the hips, spine and shoulders before the day starts.',
        'beginner'::public.training_level, 'mobility'::public.fitness_goal, 15,
        array['mat'],
        '[

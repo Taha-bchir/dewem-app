@@ -51,6 +51,18 @@ begin
     raise exception 'FAIL: unknown equipment should be rejected';
   end if;
 
+  -- `none` cannot be combined with other equipment.
+  failed := false;
+  begin
+    insert into public.routines (title, description, level, goal, duration_minutes, exercises, equipment)
+    values ('Contradiction', 'Contradiction', 'beginner', 'strength', 20,
+            '[{"name": "Squat", "sets": 3, "reps": 5}]', array['none', 'mat']);
+  exception when check_violation then failed := true;
+  end;
+  if not failed then
+    raise exception 'FAIL: none combined with other equipment should be rejected';
+  end if;
+
   insert into public.routines (title, description, level, goal, duration_minutes, exercises)
   values ('Defaults', 'Defaults', 'beginner', 'strength', 20,
           '[{"name": "Squat", "sets": 3, "reps": 5}]');

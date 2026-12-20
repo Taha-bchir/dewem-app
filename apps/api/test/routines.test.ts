@@ -63,7 +63,12 @@ describe('routine schemas', () => {
       createRoutineSchema.safeParse({ ...routine, equipment: ['kettlebell'] })
         .success,
     ).toBe(true);
-    for (const equipment of [['treadmill'], ['mat', 'mat'], 'mat']) {
+    for (const equipment of [
+      ['treadmill'],
+      ['mat', 'mat'],
+      ['none', 'mat'],
+      'mat',
+    ]) {
       expect(
         createRoutineSchema.safeParse({ ...routine, equipment }).success,
       ).toBe(false);
@@ -71,6 +76,12 @@ describe('routine schemas', () => {
     expect(
       updateRoutineSchema.safeParse({ equipment: ['bench'] }).success,
     ).toBe(true);
+    expect(
+      updateRoutineSchema.safeParse({ equipment: ['none', 'bench'] }).success,
+    ).toBe(false);
+    expect(updateRoutineSchema.safeParse({ equipment: ['none'] }).success).toBe(
+      true,
+    );
     expect(updateRoutineSchema.safeParse({ equipment: ['x'] }).success).toBe(
       false,
     );
