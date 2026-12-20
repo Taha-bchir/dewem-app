@@ -17,6 +17,7 @@ import {
   createCoachApplicationRoutes,
   createCoachDiscoveryRoutes,
 } from './routes/coach-applications';
+import { createFavoriteRoutes } from './routes/favorites';
 import { createFitnessGoalRoutes } from './routes/fitness-goals';
 import { createProfileRoutes } from './routes/profile';
 import {
@@ -24,6 +25,7 @@ import {
   createRoutineLibraryRoutes,
 } from './routes/routines';
 import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
+import { createSupabaseFavoriteStore } from './stores/favorites';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
 import { createSupabaseRoutineStore } from './stores/routines';
 
@@ -56,6 +58,7 @@ const profiles = createSupabaseProfileStore(supabase);
 const fitnessGoals = createSupabaseFitnessGoalStore(supabase);
 const coachApplications = createSupabaseCoachApplicationStore(supabase);
 const routines = createSupabaseRoutineStore(supabase);
+const favorites = createSupabaseFavoriteStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -107,6 +110,8 @@ app.route(
     readFitnessGoals: fitnessGoals.read,
   }),
 );
+// Favorites span /v1/routines/:id/favorite and /v1/me/favorite-routines.
+app.route('/v1', createFavoriteRoutes({ authorize, favorites, logger }));
 
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.
 app.route(
