@@ -24,10 +24,12 @@ import {
   createRoutineAdminRoutes,
   createRoutineLibraryRoutes,
 } from './routes/routines';
+import { createWorkoutSessionRoutes } from './routes/workout-sessions';
 import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
 import { createSupabaseFavoriteStore } from './stores/favorites';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
 import { createSupabaseRoutineStore } from './stores/routines';
+import { createSupabaseWorkoutSessionStore } from './stores/workout-sessions';
 
 export const app = new Hono();
 
@@ -59,6 +61,7 @@ const fitnessGoals = createSupabaseFitnessGoalStore(supabase);
 const coachApplications = createSupabaseCoachApplicationStore(supabase);
 const routines = createSupabaseRoutineStore(supabase);
 const favorites = createSupabaseFavoriteStore(supabase);
+const workoutSessions = createSupabaseWorkoutSessionStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -112,6 +115,11 @@ app.route(
 );
 // Favorites span /v1/routines/:id/favorite and /v1/me/favorite-routines.
 app.route('/v1', createFavoriteRoutes({ authorize, favorites, logger }));
+// Workout sessions span /v1/workout-sessions and /v1/me/workout-sessions.
+app.route(
+  '/v1',
+  createWorkoutSessionRoutes({ authorize, workoutSessions, logger }),
+);
 
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.
 app.route(

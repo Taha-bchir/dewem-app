@@ -289,6 +289,92 @@ export type Database = {
           },
         ];
       };
+      workout_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          routine_id: string;
+          routine_title: string;
+          exercises: Json;
+          status: Database['public']['Enums']['workout_session_status'];
+          started_at: string;
+          completed_at: string | null;
+          abandoned_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          routine_id: string;
+          routine_title: string;
+          exercises: Json;
+          status?: Database['public']['Enums']['workout_session_status'];
+          started_at?: string;
+          completed_at?: string | null;
+          abandoned_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          routine_id?: string;
+          routine_title?: string;
+          exercises?: Json;
+          status?: Database['public']['Enums']['workout_session_status'];
+          started_at?: string;
+          completed_at?: string | null;
+          abandoned_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'workout_sessions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'workout_sessions_routine_id_fkey';
+            columns: ['routine_id'];
+            isOneToOne: false;
+            referencedRelation: 'routines';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      workout_session_exercises: {
+        Row: {
+          session_id: string;
+          position: number;
+          target_sets: number;
+          completed_sets: number;
+          completed_at: string | null;
+        };
+        Insert: {
+          session_id: string;
+          position: number;
+          target_sets: number;
+          completed_sets?: number;
+          completed_at?: string | null;
+        };
+        Update: {
+          session_id?: string;
+          position?: number;
+          target_sets?: number;
+          completed_sets?: number;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'workout_session_exercises_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'workout_sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       routine_events: {
         Row: {
           id: number;
@@ -346,6 +432,26 @@ export type Database = {
           approved_at: string;
         }[];
       };
+      start_workout_session: {
+        Args: { target_routine_id: string };
+        Returns: Database['public']['Tables']['workout_sessions']['Row'];
+      };
+      record_workout_progress: {
+        Args: {
+          target_session_id: string;
+          exercise_position: number;
+          sets_done: number;
+        };
+        Returns: Database['public']['Tables']['workout_session_exercises']['Row'];
+      };
+      complete_workout_session: {
+        Args: { target_session_id: string };
+        Returns: Database['public']['Tables']['workout_sessions']['Row'];
+      };
+      abandon_workout_session: {
+        Args: { target_session_id: string };
+        Returns: Database['public']['Tables']['workout_sessions']['Row'];
+      };
     };
     Enums: {
       app_role: 'member' | 'coach' | 'admin';
@@ -361,6 +467,7 @@ export type Database = {
       age_group: 'children' | 'teens' | 'adults' | 'seniors';
       routine_status: 'draft' | 'published';
       training_level: 'beginner' | 'intermediate' | 'advanced';
+      workout_session_status: 'in_progress' | 'completed' | 'abandoned';
       routine_equipment:
         | 'none'
         | 'dumbbells'
