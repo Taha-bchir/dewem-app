@@ -42,6 +42,7 @@ export function createUserClientFactory(config: SupabaseConfig) {
 export const PG_ERROR = {
   checkViolation: '23514',
   uniqueViolation: '23505',
+  foreignKeyViolation: '23503',
   insufficientPrivilege: '42501',
   invalidParameter: '22023',
   wrongState: '55000',

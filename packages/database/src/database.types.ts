@@ -256,6 +256,39 @@ export type Database = {
           },
         ];
       };
+      routine_favorites: {
+        Row: {
+          user_id: string;
+          routine_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          routine_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          routine_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routine_favorites_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'routine_favorites_routine_id_fkey';
+            columns: ['routine_id'];
+            isOneToOne: false;
+            referencedRelation: 'routines';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       routine_events: {
         Row: {
           id: number;

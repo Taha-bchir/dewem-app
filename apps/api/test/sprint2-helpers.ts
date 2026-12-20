@@ -18,12 +18,14 @@ import {
   createCoachApplicationRoutes,
   createCoachDiscoveryRoutes,
 } from '../src/routes/coach-applications';
+import { createFavoriteRoutes } from '../src/routes/favorites';
 import { createFitnessGoalRoutes } from '../src/routes/fitness-goals';
 import {
   createRoutineAdminRoutes,
   createRoutineLibraryRoutes,
 } from '../src/routes/routines';
 import type { CoachApplicationStore } from '../src/stores/coach-applications';
+import type { FavoriteStore } from '../src/stores/favorites';
 import type { FitnessGoalStore } from '../src/stores/fitness-goals';
 import type { RoutineStore } from '../src/stores/routines';
 import {
@@ -238,6 +240,52 @@ export function createMemoryRoutineStore() {
   return { store, rows };
 }
 
+/**
+ * Favorites with the database's rules: scoped to the caller, only published routines can
+ * be saved, saving or removing twice changes nothing, and unpublished routines drop out of
+ * the list.
+ */
+export function createMemoryFavoriteStore(routines: Map<string, Routine>) {
+  /** user id, then routine id, then the order it was favorited in. */
+  const rows = new Map<string, Map<string, number>>();
+  let clock = 0;
+
+  const store: FavoriteStore = {
+    add: vi.fn(async ({ userId, routineId }) => {
+      if (routines.get(routineId)?.status !== 'published') return false;
+      const own = rows.get(userId) ?? new Map<string, number>();
+      if (!own.has(routineId)) own.set(routineId, clock++);
+      rows.set(userId, own);
+      return true;
+    }),
+    remove: vi.fn(async ({ userId, routineId }) => {
+      rows.get(userId)?.delete(routineId);
+    }),
+    list: vi.fn(async ({ userId }) =>
+      [...(rows.get(userId) ?? [])]
+        .sort(([, a], [, b]) => b - a)
+        .flatMap(([routineId]) => {
+          const routine = routines.get(routineId);
+          if (routine?.status !== 'published') return [];
+          return [
+            {
+              id: routine.id,
+              title: routine.title,
+              description: routine.description,
+              goal: routine.goal,
+              level: routine.level,
+              durationMinutes: routine.durationMinutes,
+              equipment: routine.equipment,
+              exerciseCount: routine.exercises.length,
+              publishedAt: routine.publishedAt,
+            },
+          ];
+        }),
+    ),
+  };
+  return { store, rows };
+}
+
 /** The Sprint 2 routes, mounted as in src/app.ts, with in-memory stores. */
 export function createSprint2TestApp() {
   const profiles = new Map<string, Profile>([
@@ -272,6 +320,7 @@ export function createSprint2TestApp() {
   const goals = createMemoryGoalStore();
   const coaches = createMemoryCoachStore(profiles);
   const routines = createMemoryRoutineStore();
+  const favorites = createMemoryFavoriteStore(routines.rows);
 
   const app = new Hono();
   app.use('*', requestId());
@@ -302,6 +351,10 @@ export function createSprint2TestApp() {
     }),
   );
   app.route(
+    '/v1',
+    createFavoriteRoutes({ authorize, favorites: favorites.store, logger }),
+  );
+  app.route(
     '/v1/admin',
     createAdminRoutes({
       authorize,
@@ -326,6 +379,7 @@ export function createSprint2TestApp() {
     goals,
     coaches,
     routines,
+    favorites,
     authorize,
   };
 }
