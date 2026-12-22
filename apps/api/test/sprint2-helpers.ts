@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import { vi } from 'vitest';
-import { AppError } from '@dewem/utils';
+import { AppError, validationError } from '@dewem/utils';
 import type {
   ActiveCoach,
   AdminCoachApplication,
@@ -9,6 +9,7 @@ import type {
   FitnessGoal,
   Profile,
   Routine,
+  WorkoutSession,
 } from '@dewem/validators';
 import { createAuthorize } from '../src/middleware/authorize';
 import { errorHandler, notFoundHandler } from '../src/middleware/error-handler';
@@ -18,14 +19,21 @@ import {
   createCoachApplicationRoutes,
   createCoachDiscoveryRoutes,
 } from '../src/routes/coach-applications';
+import { createFavoriteRoutes } from '../src/routes/favorites';
 import { createFitnessGoalRoutes } from '../src/routes/fitness-goals';
+import { createWorkoutSessionRoutes } from '../src/routes/workout-sessions';
 import {
   createRoutineAdminRoutes,
   createRoutineLibraryRoutes,
 } from '../src/routes/routines';
 import type { CoachApplicationStore } from '../src/stores/coach-applications';
+import type { FavoriteStore } from '../src/stores/favorites';
 import type { FitnessGoalStore } from '../src/stores/fitness-goals';
 import type { RoutineStore } from '../src/stores/routines';
+import {
+  WORKOUT_SESSION_MESSAGES,
+  type WorkoutSessionStore,
+} from '../src/stores/workout-sessions';
 import {
   NOW_S,
   fakeVerifier,
@@ -189,12 +197,58 @@ export function createMemoryRoutineStore() {
     [...rows.values()].filter((row) => row.status === 'published');
 
   const store: RoutineStore = {
-    listPublished: vi.fn(async ({ filters = {} }) =>
-      published()
+    listPublished: vi.fn(async ({ filters = {}, page }) => {
+      const q = filters.q?.toLowerCase();
+      const matching = published()
+        .filter(
+          (row) =>
+            !q ||
+            row.title.toLowerCase().includes(q) ||
+            row.description.toLowerCase().includes(q),
+        )
         .filter((row) => !filters.goal || row.goal === filters.goal)
         .filter((row) => !filters.level || row.level === filters.level)
-        .filter((row) => !filters.goals || filters.goals.includes(row.goal)),
-    ),
+        .filter((row) => !filters.goals || filters.goals.includes(row.goal))
+        .filter(
+          (row) =>
+            filters.minDuration === undefined ||
+            row.durationMinutes >= filters.minDuration,
+        )
+        .filter(
+          (row) =>
+            filters.maxDuration === undefined ||
+            row.durationMinutes <= filters.maxDuration,
+        )
+        .filter(
+          (row) =>
+            !filters.equipment ||
+            (row.equipment.length > 0 &&
+              row.equipment.every(
+                (item) => item === 'none' || filters.equipment?.includes(item),
+              )),
+        )
+        .sort(
+          (a, b) =>
+            (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '') ||
+            a.id.localeCompare(b.id),
+        );
+      return {
+        total: matching.length,
+        routines: matching
+          .slice(page.offset, page.offset + page.limit)
+          .map((row) => ({
+            id: row.id,
+            title: row.title,
+            description: row.description,
+            goal: row.goal,
+            level: row.level,
+            durationMinutes: row.durationMinutes,
+            equipment: row.equipment,
+            exerciseCount: row.exercises.length,
+            publishedAt: row.publishedAt ?? '',
+          })),
+      };
+    }),
     getPublished: vi.fn(async ({ id }) => {
       const row = rows.get(id);
       return row?.status === 'published' ? row : null;
@@ -238,6 +292,188 @@ export function createMemoryRoutineStore() {
   return { store, rows };
 }
 
+/**
+ * Favorites with the database's rules: scoped to the caller, only published routines can
+ * be saved, saving or removing twice changes nothing, and unpublished routines drop out of
+ * the list.
+ */
+export function createMemoryFavoriteStore(routines: Map<string, Routine>) {
+  /** user id, then routine id, then the order it was favorited in. */
+  const rows = new Map<string, Map<string, number>>();
+  let clock = 0;
+
+  const store: FavoriteStore = {
+    add: vi.fn(async ({ userId, routineId }) => {
+      if (routines.get(routineId)?.status !== 'published') return false;
+      const own = rows.get(userId) ?? new Map<string, number>();
+      if (!own.has(routineId)) own.set(routineId, clock++);
+      rows.set(userId, own);
+      return true;
+    }),
+    remove: vi.fn(async ({ userId, routineId }) => {
+      rows.get(userId)?.delete(routineId);
+    }),
+    list: vi.fn(async ({ userId }) =>
+      [...(rows.get(userId) ?? [])]
+        .sort(([, a], [, b]) => b - a)
+        .flatMap(([routineId]) => {
+          const routine = routines.get(routineId);
+          if (routine?.status !== 'published') return [];
+          return [
+            {
+              id: routine.id,
+              title: routine.title,
+              description: routine.description,
+              goal: routine.goal,
+              level: routine.level,
+              durationMinutes: routine.durationMinutes,
+              equipment: routine.equipment,
+              exerciseCount: routine.exercises.length,
+              publishedAt: routine.publishedAt,
+            },
+          ];
+        }),
+    ),
+  };
+  return { store, rows };
+}
+
+/**
+ * Workout sessions with the database's rules: only published routines can be started, the
+ * routine's exercises are copied at start, one session in progress per user and routine,
+ * every read and write is scoped to the caller, progress stays within each exercise's sets,
+ * and a session is completed all-or-nothing, only while in progress and with every
+ * exercise done. Ended sessions never change.
+ */
+export function createMemoryWorkoutSessionStore(
+  routines: Map<string, Routine>,
+) {
+  type Row = { userId: string; session: WorkoutSession; seq: number };
+  const rows = new Map<string, Row>();
+  let seq = 0;
+
+  const own = (userId: string, id: string) => {
+    const row = rows.get(id);
+    return row?.userId === userId ? row : undefined;
+  };
+  const copy = (session: WorkoutSession): WorkoutSession =>
+    structuredClone(session);
+  const inProgress = (userId: string, routineId: string) =>
+    [...rows.values()].find(
+      (row) =>
+        row.userId === userId &&
+        row.session.routineId === routineId &&
+        row.session.status === 'in_progress',
+    );
+  const ended = () =>
+    new AppError('CONFLICT', { message: WORKOUT_SESSION_MESSAGES.ended });
+
+  const store: WorkoutSessionStore = {
+    start: vi.fn(async ({ userId, routineId }) => {
+      const existing = inProgress(userId, routineId);
+      if (existing) return { session: copy(existing.session), created: false };
+
+      const routine = routines.get(routineId);
+      if (routine?.status !== 'published') return null;
+
+      const session: WorkoutSession = {
+        id: newId(),
+        routineId,
+        routineTitle: routine.title,
+        status: 'in_progress',
+        startedAt: now(),
+        completedAt: null,
+        abandonedAt: null,
+        updatedAt: now(),
+        exercises: routine.exercises.map((exercise, index) => ({
+          ...structuredClone(exercise),
+          position: index + 1,
+          completedSets: 0,
+          completedAt: null,
+        })),
+      };
+      rows.set(session.id, { userId, session, seq: seq++ });
+      return { session: copy(session), created: true };
+    }),
+    get: vi.fn(async ({ userId, id }) => {
+      const row = own(userId, id);
+      return row ? copy(row.session) : null;
+    }),
+    recordProgress: vi.fn(async ({ userId, id, position, completedSets }) => {
+      const row = own(userId, id);
+      const exercise = row?.session.exercises.find(
+        (item) => item.position === position,
+      );
+      if (!row || !exercise) return null;
+      if (row.session.status !== 'in_progress') throw ended();
+      if (completedSets > exercise.sets) {
+        throw validationError([
+          {
+            path: ['completedSets'],
+            message: `completed sets must be between 0 and ${exercise.sets}`,
+          },
+        ]);
+      }
+      exercise.completedSets = completedSets;
+      exercise.completedAt = completedSets === exercise.sets ? now() : null;
+      row.session.updatedAt = now();
+      return copy(row.session);
+    }),
+    complete: vi.fn(async ({ userId, id }) => {
+      const row = own(userId, id);
+      if (!row) return null;
+      if (row.session.status !== 'in_progress') throw ended();
+      if (row.session.exercises.some((item) => item.completedAt === null)) {
+        throw new AppError('CONFLICT', {
+          message: WORKOUT_SESSION_MESSAGES.unfinished,
+        });
+      }
+      // One commit: the status and its timestamp change together.
+      row.session = {
+        ...row.session,
+        status: 'completed',
+        completedAt: now(),
+        updatedAt: now(),
+      };
+      return copy(row.session);
+    }),
+    abandon: vi.fn(async ({ userId, id }) => {
+      const row = own(userId, id);
+      if (!row) return null;
+      if (row.session.status !== 'in_progress') throw ended();
+      row.session = {
+        ...row.session,
+        status: 'abandoned',
+        abandonedAt: now(),
+        updatedAt: now(),
+      };
+      return copy(row.session);
+    }),
+    list: vi.fn(async ({ userId, status, page }) => {
+      const matching = [...rows.values()]
+        .filter((row) => row.userId === userId)
+        .filter((row) => !status || row.session.status === status)
+        .sort((a, b) => b.seq - a.seq);
+      return {
+        total: matching.length,
+        sessions: matching
+          .slice(page.offset, page.offset + page.limit)
+          .map(({ session }) => {
+            const { exercises, ...rest } = session;
+            return {
+              ...rest,
+              exerciseCount: exercises.length,
+              completedExerciseCount: exercises.filter(
+                (item) => item.completedAt !== null,
+              ).length,
+            };
+          }),
+      };
+    }),
+  };
+  return { store, rows };
+}
+
 /** The Sprint 2 routes, mounted as in src/app.ts, with in-memory stores. */
 export function createSprint2TestApp() {
   const profiles = new Map<string, Profile>([
@@ -272,6 +508,8 @@ export function createSprint2TestApp() {
   const goals = createMemoryGoalStore();
   const coaches = createMemoryCoachStore(profiles);
   const routines = createMemoryRoutineStore();
+  const favorites = createMemoryFavoriteStore(routines.rows);
+  const workoutSessions = createMemoryWorkoutSessionStore(routines.rows);
 
   const app = new Hono();
   app.use('*', requestId());
@@ -302,6 +540,18 @@ export function createSprint2TestApp() {
     }),
   );
   app.route(
+    '/v1',
+    createFavoriteRoutes({ authorize, favorites: favorites.store, logger }),
+  );
+  app.route(
+    '/v1',
+    createWorkoutSessionRoutes({
+      authorize,
+      workoutSessions: workoutSessions.store,
+      logger,
+    }),
+  );
+  app.route(
     '/v1/admin',
     createAdminRoutes({
       authorize,
@@ -326,6 +576,8 @@ export function createSprint2TestApp() {
     goals,
     coaches,
     routines,
+    favorites,
+    workoutSessions,
     authorize,
   };
 }

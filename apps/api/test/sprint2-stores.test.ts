@@ -3,7 +3,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import { AppError } from '@dewem/utils';
 
 // A fake Supabase client: every call is recorded, and each query resolves to `nextResult`.
-type Result = { data: unknown; error: unknown };
+type Result = { data: unknown; error: unknown; count?: number };
 type Call = [method: string, ...args: unknown[]];
 let calls: Call[] = [];
 let nextResult: Result = { data: null, error: null };
@@ -24,6 +24,12 @@ function builder(first: Call) {
     'contains',
     'order',
     'limit',
+    'range',
+    'or',
+    'gte',
+    'lte',
+    'overlaps',
+    'containedBy',
   ]) {
     chain[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
@@ -52,7 +58,12 @@ const { createSupabaseFitnessGoalStore } =
   await import('../src/stores/fitness-goals');
 const { createSupabaseCoachApplicationStore } =
   await import('../src/stores/coach-applications');
-const { createSupabaseRoutineStore } = await import('../src/stores/routines');
+const {
+  buildSearchFilter,
+  createSupabaseRoutineStore,
+  toRoutine,
+  toRoutineDetail,
+} = await import('../src/stores/routines');
 const { databaseError } = await import('../src/lib/supabase');
 
 const config = {
@@ -91,6 +102,7 @@ const routineRow = {
   goal: 'strength',
   duration_minutes: 30,
   exercises: [{ name: 'Squat', sets: 3, reps: 5 }],
+  equipment: ['barbell', 'bench'],
   status: 'published',
   published_at: '2026-12-16T11:00:00+00:00',
   created_by: scope.userId,
@@ -295,17 +307,142 @@ describe('routine store', () => {
   it('only ever reads published routines for the library', async () => {
     nextResult = { data: [routineRow], error: null };
 
-    const routines = await store().listPublished({
+    const { routines } = await store().listPublished({
       accessToken: 'user-token',
       filters: { goals: ['strength', 'mobility'] },
+      page: { limit: 20, offset: 0 },
     });
 
     expect(calls).toContainEqual(['eq', 'status', 'published']);
     expect(calls).toContainEqual(['in', 'goal', ['strength', 'mobility']]);
-    expect(routines[0]).toMatchObject({
+    expect(routines[0]).toEqual({
+      id: routineRow.id,
+      title: 'Strength',
+      description: 'Lift',
+      goal: 'strength',
+      level: 'beginner',
       durationMinutes: 30,
+      equipment: ['barbell', 'bench'],
+      exerciseCount: 1,
       publishedAt: '2026-12-16T11:00:00.000Z',
     });
+  });
+
+  it('selects summary columns, orders stably and pages', async () => {
+    nextResult = { data: [routineRow], error: null };
+
+    await store().listPublished({
+      accessToken: 'user-token',
+      page: { limit: 10, offset: 20 },
+    });
+
+    expect(calls).toContainEqual([
+      'order',
+      'published_at',
+      { ascending: false },
+    ]);
+    expect(calls).toContainEqual(['order', 'id', { ascending: true }]);
+    expect(calls).toContainEqual(['range', 20, 29]);
+    const select = calls.find((c) => c[0] === 'select');
+    expect(String(select?.[1])).not.toContain('*');
+    expect(select?.[2]).toEqual({ count: 'exact' });
+  });
+
+  it('applies text, duration, goal, level and equipment filters', async () => {
+    await store().listPublished({
+      accessToken: 'user-token',
+      filters: {
+        q: 'core',
+        goal: 'strength',
+        level: 'beginner',
+        minDuration: 20,
+        maxDuration: 40,
+        equipment: ['mat'],
+      },
+      page: { limit: 20, offset: 0 },
+    });
+
+    expect(calls).toContainEqual(['or', buildSearchFilter('core')]);
+    expect(calls).toContainEqual(['eq', 'goal', 'strength']);
+    expect(calls).toContainEqual(['eq', 'level', 'beginner']);
+    expect(calls).toContainEqual(['gte', 'duration_minutes', 20]);
+    expect(calls).toContainEqual(['lte', 'duration_minutes', 40]);
+    expect(calls).toContainEqual(['overlaps', 'equipment', ['mat', 'none']]);
+    expect(calls).toContainEqual(['containedBy', 'equipment', ['mat', 'none']]);
+  });
+
+  it('adds no filters when none are given', async () => {
+    await store().listPublished({
+      accessToken: 'user-token',
+      page: { limit: 20, offset: 0 },
+    });
+
+    for (const method of ['or', 'gte', 'lte', 'overlaps', 'containedBy']) {
+      expect(
+        calls.some((c) => c[0] === method),
+        method,
+      ).toBe(false);
+    }
+  });
+
+  it('reports the total and treats an offset past the end as empty', async () => {
+    nextResult = { data: [routineRow], error: null, count: 41 } as Result;
+    const first = await store().listPublished({
+      accessToken: 'user-token',
+      page: { limit: 1, offset: 0 },
+    });
+    expect(first.total).toBe(41);
+
+    nextResult = {
+      data: null,
+      error: {
+        code: 'PGRST103',
+        message: 'Requested range not satisfiable',
+        details: 'An offset of 50 was requested, but there are only 3 rows.',
+        hint: '',
+      },
+    };
+    expect(
+      await store().listPublished({
+        accessToken: 'user-token',
+        page: { limit: 10, offset: 50 },
+      }),
+    ).toEqual({ routines: [], total: 3 });
+  });
+
+  it('escapes search text so it is matched literally', () => {
+    expect(buildSearchFilter('100%_done')).toBe(
+      'title.ilike."%100\\\\%\\\\_done%",description.ilike."%100\\\\%\\\\_done%"',
+    );
+    // Commas, parentheses and quotes stay inside the quoted value.
+    expect(buildSearchFilter('a,b)"c')).toBe(
+      'title.ilike."%a,b)\\"c%",description.ilike."%a,b)\\"c%"',
+    );
+    expect(buildSearchFilter('a*b')).toContain('%a_b%');
+  });
+
+  it('turns a routine into a detail with 1-based positions', () => {
+    const detail = toRoutineDetail(
+      toRoutine({
+        ...routineRow,
+        exercises: [
+          { name: 'Squat', sets: 3, reps: 5, notes: '' },
+          { name: 'Plank', sets: 2, durationSeconds: 30, restSeconds: 0 },
+        ],
+      } as never),
+    );
+
+    expect(detail).not.toHaveProperty('status');
+    expect(detail.exercises).toEqual([
+      { position: 1, name: 'Squat', sets: 3, reps: 5 },
+      {
+        position: 2,
+        name: 'Plank',
+        sets: 2,
+        durationSeconds: 30,
+        restSeconds: 0,
+      },
+    ]);
   });
 
   it('filters single library reads on status too', async () => {
@@ -333,6 +470,7 @@ describe('routine store', () => {
         goal: 'strength',
         durationMinutes: 30,
         exercises: [{ name: 'Squat', sets: 3, reps: 5 }],
+        equipment: ['barbell'],
       },
     });
 
@@ -340,6 +478,7 @@ describe('routine store', () => {
     expect(insert).not.toHaveProperty('status');
     expect(insert).toMatchObject({
       duration_minutes: 30,
+      equipment: ['barbell'],
       created_by: scope.userId,
       updated_by: scope.userId,
     });
@@ -357,6 +496,21 @@ describe('routine store', () => {
     expect(calls).toContainEqual([
       'update',
       { title: 'New', updated_by: scope.userId },
+    ]);
+  });
+
+  it('saves equipment on update when given', async () => {
+    nextResult = { data: routineRow, error: null };
+
+    await store().update({
+      ...scope,
+      id: routineRow.id,
+      changes: { equipment: ['mat'] },
+    });
+
+    expect(calls).toContainEqual([
+      'update',
+      { equipment: ['mat'], updated_by: scope.userId },
     ]);
   });
 

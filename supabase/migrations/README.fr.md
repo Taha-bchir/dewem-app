@@ -22,3 +22,7 @@ Mettez à jour `packages/database/src/database.types.ts` dans la même modificat
 ## Vérifications
 
 Chaque migration peut avoir un script de vérification dans `supabase/tests/`, nommé `<même horodatage>_<nom>.test.sql`. Il s'exécute dans une transaction annulée et ne laisse donc aucune donnée ; il se termine par le message « all checks passed » ou s'arrête à la première vérification échouée. Vous pouvez aussi coller un script de vérification dans l'éditeur SQL de Supabase.
+
+## Modèle de données des routines
+
+Voir [../../docs/ROUTINES-DATA-MODEL.fr.md](../../docs/ROUTINES-DATA-MODEL.fr.md) pour les colonnes de `public.routines`, la forme d'un exercice, les valeurs d'équipement, les données de départ et des exemples de requêtes.

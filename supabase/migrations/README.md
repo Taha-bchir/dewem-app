@@ -22,3 +22,7 @@ Update `packages/database/src/database.types.ts` in the same change as a migrati
 ## Checks
 
 Each migration can have a matching check script in `supabase/tests/`, named `<same timestamp>_<name>.test.sql`. It runs inside a transaction that is rolled back, so it leaves no data behind, and ends with the notice "all checks passed" or stops at the first failed check. You can also paste a check script into the Supabase SQL Editor.
+
+## Routines data model
+
+See [docs/ROUTINES-DATA-MODEL.md](../../docs/ROUTINES-DATA-MODEL.md) for the `public.routines` columns, the exercise item shape, equipment values, the starter seed and example queries.

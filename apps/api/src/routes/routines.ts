@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { AppError } from '@dewem/utils';
+import { AppError, validationError } from '@dewem/utils';
 import {
   adminRoutineListQuerySchema,
   createRoutineSchema,
@@ -11,7 +11,7 @@ import type { Logger } from '../auth/gateway';
 import { readIdParam, readJsonBody, readQuery } from '../lib/validation';
 import type { AccountVariables, Authorize } from '../middleware/authorize';
 import type { FitnessGoalReader } from '../stores/fitness-goals';
-import type { RoutineStore } from '../stores/routines';
+import { toRoutineDetail, type RoutineStore } from '../stores/routines';
 import { assertAdmin, type AdminModule } from './admin';
 
 export type RoutineAdminRouteDeps = {
@@ -134,7 +134,14 @@ export function createRoutineLibraryRoutes(deps: RoutineLibraryRouteDeps) {
   const routes = new Hono<{ Variables: AccountVariables }>();
 
   routes.get('/', deps.authorize(), async (c) => {
-    const query = readQuery(c, routineLibraryQuerySchema);
+    // `equipment` may be repeated; join the repeats so the schema sees one value.
+    const equipment = c.req.queries('equipment');
+    const parsed = routineLibraryQuerySchema.safeParse({
+      ...c.req.query(),
+      ...(equipment && { equipment: equipment.join(',') }),
+    });
+    if (!parsed.success) throw validationError(parsed.error.issues);
+    const query = parsed.data;
     const accessToken = c.get('accessToken');
 
     // The caller's saved fitness goals narrow the library; with none saved, nothing is
@@ -148,11 +155,23 @@ export function createRoutineLibraryRoutes(deps: RoutineLibraryRouteDeps) {
       goals = saved.length > 0 ? saved : undefined;
     }
 
-    const routines = await deps.routines.listPublished({
+    const { routines, total } = await deps.routines.listPublished({
       accessToken,
-      filters: { goal: query.goal, level: query.level, goals },
+      filters: {
+        q: query.q,
+        goal: query.goal,
+        level: query.level,
+        goals,
+        minDuration: query.minDuration,
+        maxDuration: query.maxDuration,
+        equipment: query.equipment,
+      },
+      page: { limit: query.limit, offset: query.offset },
     });
-    return c.json({ routines }, 200);
+    return c.json(
+      { routines, page: { total, limit: query.limit, offset: query.offset } },
+      200,
+    );
   });
 
   routes.get('/:id', deps.authorize(), async (c) => {
@@ -161,7 +180,7 @@ export function createRoutineLibraryRoutes(deps: RoutineLibraryRouteDeps) {
       id: readIdParam(c),
     });
     if (!routine) throw new AppError('NOT_FOUND');
-    return c.json(routine, 200);
+    return c.json(toRoutineDetail(routine), 200);
   });
 
   return routes;

@@ -7,3 +7,5 @@ export * from './auth';
 export * from './fitness-goals';
 export * from './coaches';
 export * from './routines';
+export * from './favorites';
+export * from './workout-sessions';
