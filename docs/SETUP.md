@@ -306,8 +306,11 @@ docs/                     Architecture, setup, database, and team guides
   backend team documents its framework and commands in `apps/api/README.md`.
 - **Feature code:** as features grow, organize related code under
   `apps/web/src/features/<feature>`.
-- **Shared UI:** `packages/ui`. Keep feature-specific screens in the app until
-  multiple consumers need them.
+- **Shared UI:** `packages/ui` exports reusable controls and cross-feature
+  patterns. Keep feature-specific screens and workspace navigation in the app.
+- **Theme tokens:** `apps/web/src/app/globals.css` is the source of truth for
+  app colors, typography, and shared spacing utilities; Tailwind scans the UI
+  package sources from there.
 - **Web shell and shadcn components:** extend the shared sidebar at
   `apps/web/src/components/app-sidebar.tsx`; reusable generated components live
   in `apps/web/src/components/ui`. To add a shadcn component, run

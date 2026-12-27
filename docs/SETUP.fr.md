@@ -326,8 +326,12 @@ docs/                     Guides d'architecture, d'installation et d'équipe
   `apps/api/README.md`.
 - **Code métier :** à mesure que les fonctionnalités grandissent, organisez
   le code associé sous `apps/web/src/features/<fonctionnalite>`.
-- **Interface partagée :** `packages/ui`. Gardez les écrans propres à une
-  fonctionnalité dans l'application tant qu'ils ne sont pas réutilisés.
+- **Interface partagée :** `packages/ui` exporte les contrôles réutilisables et
+  les composants communs à plusieurs fonctionnalités. Gardez les écrans
+  spécifiques et la navigation des espaces dans l'application.
+- **Tokens du thème :** `apps/web/src/app/globals.css` est la source de vérité
+  pour les couleurs, la typographie et les espacements partagés ; Tailwind y
+  analyse également les sources du package UI.
 - **Shell web et composants shadcn :** étendez la barre latérale partagée dans
   `apps/web/src/components/app-sidebar.tsx` ; les composants générés se
   trouvent dans `apps/web/src/components/ui`. Pour ajouter un composant shadcn,

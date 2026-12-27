@@ -208,7 +208,7 @@ export function WorkspaceShell({
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 p-4 md:p-8">
+        <main id="main-content" className="p-page flex-1">
           {children}
         </main>
       </div>

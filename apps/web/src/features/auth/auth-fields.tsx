@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 
 import { Input } from '@/components/ui/input';
@@ -60,7 +60,9 @@ export function AuthTextField({
         id={id}
         type={type}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event: ChangeEvent<HTMLInputElement>) =>
+          onChange(event.target.value)
+        }
         onBlur={onBlur}
         placeholder={placeholder}
         autoComplete={autoComplete}
@@ -134,7 +136,9 @@ export function AuthPasswordField({
           id={id}
           type={visible ? 'text' : 'password'}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) =>
+            onChange(event.target.value)
+          }
           onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}

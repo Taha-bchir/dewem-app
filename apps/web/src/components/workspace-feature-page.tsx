@@ -39,7 +39,7 @@ export function WorkspaceFeaturePage({
 }: WorkspaceFeaturePageProps) {
   return (
     <WorkspaceShell>
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 p-4 sm:p-6 lg:p-8">
+      <main className="p-page mx-auto flex w-full max-w-6xl flex-col gap-8">
         <section className="border-border bg-card border p-6 sm:p-8">
           <p className="text-primary font-mono text-xs font-semibold uppercase tracking-[0.16em]">
             <DitherText

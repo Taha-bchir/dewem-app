@@ -91,9 +91,10 @@ utilisent la barre latérale partagée ; sur mobile, une barre d'onglets est
 affichée en bas. Le bouton de thème alterne entre le mode clair et sombre et
 mémorise le choix.
 
-L'application gère également sa présentation : composants React, styles
-Tailwind et mise en page. Les utilitaires UI partagés vont dans `packages/ui`
-lorsqu'ils sont réellement réutilisés.
+L'application gère sa présentation et ses tokens de design dans
+`apps/web/src/app/globals.css`. Les contrôles réutilisables et les composants
+partagés entre fonctionnalités vont dans `packages/ui` ; les écrans propres
+aux fonctionnalités et la navigation des espaces restent dans l'application web.
 
 ### `apps/api` : le backend séparé
 

@@ -278,7 +278,7 @@ export function WelcomeExperience({
       id="main-content"
       className="bg-background text-foreground relative isolate min-h-svh overflow-hidden"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_68%_36%,rgba(215,25,54,0.16),transparent_42%),radial-gradient(ellipse_at_15%_95%,rgba(215,25,54,0.08),transparent_38%)]" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_68%_36%,var(--dewem-primary-glow),transparent_42%),radial-gradient(ellipse_at_15%_95%,var(--dewem-primary-glow-soft),transparent_38%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
       <div className="mx-auto flex min-h-svh w-full max-w-[90rem] flex-col px-5 py-5 sm:px-8 sm:py-7 lg:px-14">
@@ -352,7 +352,7 @@ export function WelcomeExperience({
                     size="lg"
                     onClick={() => continueTo('/login?redirectTo=%2F')}
                     disabled={navigatingTo !== null}
-                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0 disabled:translate-y-0"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[var(--dewem-shadow-primary-sm)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--dewem-shadow-primary-lg)] active:translate-y-0 disabled:translate-y-0"
                   >
                     {navigatingTo === '/login?redirectTo=%2F' ? (
                       <>
@@ -420,7 +420,7 @@ export function WelcomeExperience({
                         Math.min(current + 1, onboardingSlides.length - 1),
                       )
                     }
-                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[0_12px_36px_-14px_rgba(215,25,54,0.65)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-14px_rgba(215,25,54,0.75)] active:translate-y-0"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover sm:h-13 h-12 rounded-xl px-6 font-semibold shadow-[var(--dewem-shadow-primary-sm)] transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--dewem-shadow-primary-lg)] active:translate-y-0"
                   >
                     {activeSlide === 0 ? 'Start your journey' : 'Keep going'}
                     <ArrowRight />

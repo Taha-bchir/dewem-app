@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -172,7 +172,9 @@ export function RoutineLibraryExperience() {
                     id="routine-search"
                     type="search"
                     value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      setSearchTerm(event.target.value)
+                    }
                     placeholder="Search by title, focus area, or goal..."
                     className="pl-9"
                   />

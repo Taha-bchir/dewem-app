@@ -88,9 +88,10 @@ The five main areas are real Next.js routes: `/`, `/train`, `/nutrition`,
 bottom tab bar. The theme button switches between light and dark mode and
 remembers the selected mode.
 
-The app also owns its presentation: React components, Tailwind styling, and
-page layout. Shared UI utilities belong in `packages/ui` when there is a real
-reuse benefit.
+The app owns its presentation and design tokens in
+`apps/web/src/app/globals.css`. Reusable controls and cross-feature patterns
+belong in `packages/ui`; feature-specific screens and workspace navigation stay
+in the web app.
 
 ### `apps/api`: the separate backend
 

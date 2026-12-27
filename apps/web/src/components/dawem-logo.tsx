@@ -9,9 +9,9 @@ type DawemLogoProps = {
 };
 
 const wordmarkToneClass: Record<DawemLogoTone, string> = {
-  auto: 'fill-[#111318] dark:fill-[#FDFDFD]',
-  light: 'fill-[#FDFDFD]',
-  dark: 'fill-[#111318]',
+  auto: 'fill-dewem-wordmark-ink dark:fill-dewem-wordmark-paper',
+  light: 'fill-dewem-wordmark-paper',
+  dark: 'fill-dewem-wordmark-ink',
 };
 
 const MARK_TOP_ARC_PATH =
@@ -24,8 +24,8 @@ const MARK_BLUE_WING_PATH =
   'M172.54,257.15c0.22-1.69,0.24-2.53,0.44-3.32c8.36-32.65,16.75-65.29,25.08-97.94c0.6-2.35,1.72-3.49,4.22-3.52c12.64-0.17,25.27-0.47,37.9-0.65c4.28-0.06,5.02,0.95,3.9,5.08c-5.12,18.89-10.24,37.78-15.46,56.64c-0.37,1.34-1.27,2.81-2.37,3.64c-16.8,12.75-33.67,25.41-50.54,38.07C174.98,255.71,174.13,256.16,172.54,257.15z';
 
 /**
- * Brand logo adapting the `DAWEM` wordmark between light and dark surfaces
- * while preserving the brand blue (`#1782FD`) and slate (`#78879F`).
+ * Brand logo derived from the source SVG, adapting the wordmark to light and
+ * dark surfaces while preserving the brand blue and slate tokens.
  */
 export function DawemLogo({
   className,
@@ -33,8 +33,8 @@ export function DawemLogo({
   label = 'DAWEM',
 }: DawemLogoProps) {
   const wordmarkFill = wordmarkToneClass[tone];
-  const blueFill = 'fill-[#1782FD]';
-  const slateFill = 'fill-[#78879F]';
+  const blueFill = 'fill-dewem-brand-blue';
+  const slateFill = 'fill-dewem-brand-slate';
 
   return (
     <svg
@@ -119,7 +119,7 @@ export function DawemMark({
   label = 'DAWEM',
 }: DawemLogoProps) {
   const wordmarkFill = wordmarkToneClass[tone];
-  const blueFill = 'fill-[#1782FD]';
+  const blueFill = 'fill-dewem-brand-blue';
 
   return (
     <svg

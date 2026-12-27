@@ -14,9 +14,14 @@
   "dependencies": {
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "radix-ui": "^1.8.1",
     "tailwind-merge": "^3.4.0"
   },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
   "devDependencies": {
-    "@dewem/config": "workspace:*"
+    "@dewem/config": "workspace:*",
+    "@types/react": "^19.2.7"
   }
 }

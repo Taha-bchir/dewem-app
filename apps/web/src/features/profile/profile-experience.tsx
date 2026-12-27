@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowUpRight,
@@ -347,7 +347,7 @@ export function ProfileExperience() {
                       id="display-name"
                       autoComplete="name"
                       value={form.displayName}
-                      onChange={(event) =>
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
                         updateField('displayName', event.target.value)
                       }
                       placeholder="Enter your display name"
