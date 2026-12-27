@@ -97,7 +97,6 @@ const en = {
     login: 'Sign in',
     register: 'Start your journey',
     dashboard: 'Dashboard',
-    splashScreen: 'Splash screen',
     onboarding: 'Onboarding',
     workouts: 'Workouts',
     training: 'Programme',

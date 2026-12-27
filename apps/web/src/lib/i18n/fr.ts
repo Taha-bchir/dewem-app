@@ -99,7 +99,6 @@ export const fr: Dictionary = {
     login: 'Se connecter',
     register: 'Commencer',
     dashboard: 'Tableau de bord',
-    splashScreen: "Écran d'accueil",
     onboarding: 'Personnalisation',
     workouts: 'Séances',
     training: 'Programme',

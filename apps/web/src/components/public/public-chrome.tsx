@@ -18,7 +18,6 @@ const publicLinks = [
   { href: '/pricing', key: 'pricing' },
   { href: '/coaches', key: 'coaches' },
   { href: '/exercises', key: 'exercises' },
-  { href: '/splashscreen', key: 'splashScreen' },
   { href: '/', key: 'home' },
 ] as const;
 
