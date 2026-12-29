@@ -26,3 +26,7 @@ Each migration can have a matching check script in `supabase/tests/`, named `<sa
 ## Routines data model
 
 See [docs/ROUTINES-DATA-MODEL.md](../../docs/ROUTINES-DATA-MODEL.md) for the `public.routines` columns, the exercise item shape, equipment values, the starter seed and example queries.
+
+## Nutrition data model
+
+See [docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) for `public.foods` and `public.meal_entries`: serving units, unknown nutrients, the seeded foods and access rules.

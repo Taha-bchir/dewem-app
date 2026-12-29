@@ -375,6 +375,96 @@ export type Database = {
           },
         ];
       };
+      foods: {
+        Row: {
+          id: string;
+          name: string;
+          serving_size: number;
+          serving_unit: Database['public']['Enums']['food_unit'];
+          calories_kcal: number;
+          protein_g: number | null;
+          carbs_g: number | null;
+          fat_g: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          serving_size: number;
+          serving_unit: Database['public']['Enums']['food_unit'];
+          calories_kcal: number;
+          protein_g?: number | null;
+          carbs_g?: number | null;
+          fat_g?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          serving_size?: number;
+          serving_unit?: Database['public']['Enums']['food_unit'];
+          calories_kcal?: number;
+          protein_g?: number | null;
+          carbs_g?: number | null;
+          fat_g?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      meal_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          food_id: string;
+          quantity: number;
+          quantity_unit: Database['public']['Enums']['food_unit'];
+          meal_type: Database['public']['Enums']['meal_type'];
+          eaten_on: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          food_id: string;
+          quantity: number;
+          quantity_unit: Database['public']['Enums']['food_unit'];
+          meal_type: Database['public']['Enums']['meal_type'];
+          eaten_on: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          food_id?: string;
+          quantity?: number;
+          quantity_unit?: Database['public']['Enums']['food_unit'];
+          meal_type?: Database['public']['Enums']['meal_type'];
+          eaten_on?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'meal_entries_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'meal_entries_food_unit_fkey';
+            columns: ['food_id', 'quantity_unit'];
+            isOneToOne: false;
+            referencedRelation: 'foods';
+            referencedColumns: ['id', 'serving_unit'];
+          },
+        ];
+      };
       routine_events: {
         Row: {
           id: number;
@@ -468,6 +558,8 @@ export type Database = {
       routine_status: 'draft' | 'published';
       training_level: 'beginner' | 'intermediate' | 'advanced';
       workout_session_status: 'in_progress' | 'completed' | 'abandoned';
+      food_unit: 'g' | 'ml' | 'piece';
+      meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
       routine_equipment:
         | 'none'
         | 'dumbbells'

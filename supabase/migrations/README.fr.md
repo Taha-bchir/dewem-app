@@ -26,3 +26,7 @@ Chaque migration peut avoir un script de vérification dans `supabase/tests/`, n
 ## Modèle de données des routines
 
 Voir [../../docs/ROUTINES-DATA-MODEL.fr.md](../../docs/ROUTINES-DATA-MODEL.fr.md) pour les colonnes de `public.routines`, la forme d'un exercice, les valeurs d'équipement, les données de départ et des exemples de requêtes.
+
+## Modèle de données de la nutrition
+
+Voir [../../docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) (en anglais) pour `public.foods` et `public.meal_entries`.

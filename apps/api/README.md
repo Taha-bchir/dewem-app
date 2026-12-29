@@ -129,6 +129,24 @@ Every path under `/v1/admin` first passes the shared `authorize('admin')` guard,
 
 The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 
+### Sprint 3 endpoints
+
+| Method   | Path                                     | Who            | Purpose                                                                                                                                                                                           |
+| -------- | ---------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/v1/me/nutrition/daily?date=YYYY-MM-DD` | Signed-in user | `{ date, consumed, incompleteNutrients, targets, entries }`: what the caller consumed that day. `date` is required (the user's local day). `422 VALIDATION_FAILED` for a missing or invalid date. |
+| `PATCH`  | `/v1/me/meal-entries/:id`                | Signed-in user | Changes the caller's entry and returns it. `404` if it does not exist or belongs to someone else, `422 VALIDATION_FAILED` for invalid fields, an unknown food or the wrong unit.                  |
+| `DELETE` | `/v1/me/meal-entries/:id`                | Signed-in user | Deletes the caller's entry (`204`). `404` if it does not exist, was already deleted or belongs to someone else.                                                                                   |
+
+`PATCH /v1/me/meal-entries/:id` accepts any of `foodId`, `quantity` (above 0, up to 10000, 2 decimals), `quantityUnit`, `mealType` and `eatenOn` (not in the future), and refuses every other field. `quantityUnit` must be the food's serving unit, so send it together with `foodId` when the new food uses another unit. Changes show up in the next daily nutrition read; moving an entry to another day changes both days.
+
+`consumed` is `{ caloriesKcal, proteinG, carbsG, fatG }`, calculated from the entries on every read and rounded to 1 decimal:
+
+- A day with no entries is all `0`.
+- A nutrient that some foods do not state is listed in `incompleteNutrients`; its total only covers the known values. If no entry states it, the total is `null`.
+- `targets` is separate from `consumed`, and `null` until nutrition targets exist.
+
+Each entry is `{ id, food, quantity, quantityUnit, mealType, eatenOn, createdAt, updatedAt }`. See the [nutrition data model](../../docs/NUTRITION-DATA-MODEL.md).
+
 ### Sprint 1 flow for the web app
 
 1. **Register** with `POST /v1/auth/register`. With email confirmation off (Sprint 1), the answer is `201` and the user is signed in.

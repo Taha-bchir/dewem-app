@@ -9,3 +9,5 @@ export * from './coaches';
 export * from './routines';
 export * from './favorites';
 export * from './workout-sessions';
+export * from './foods';
+export * from './meal-entries';
