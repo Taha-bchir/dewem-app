@@ -129,6 +129,20 @@ Every path under `/v1/admin` first passes the shared `authorize('admin')` guard,
 
 The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
 
+### Sprint 3 endpoints
+
+| Method | Path                                     | Who            | Purpose                                                                                                                                                                                           |
+| ------ | ---------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/v1/me/nutrition/daily?date=YYYY-MM-DD` | Signed-in user | `{ date, consumed, incompleteNutrients, targets, entries }`: what the caller consumed that day. `date` is required (the user's local day). `422 VALIDATION_FAILED` for a missing or invalid date. |
+
+`consumed` is `{ caloriesKcal, proteinG, carbsG, fatG }`, calculated from the entries on every read and rounded to 1 decimal:
+
+- A day with no entries is all `0`.
+- A nutrient that some foods do not state is listed in `incompleteNutrients`; its total only covers the known values. If no entry states it, the total is `null`.
+- `targets` is separate from `consumed`, and `null` until nutrition targets exist.
+
+Each entry is `{ id, food, quantity, quantityUnit, mealType, eatenOn, createdAt, updatedAt }`. See the [nutrition data model](../../docs/NUTRITION-DATA-MODEL.md).
+
 ### Sprint 1 flow for the web app
 
 1. **Register** with `POST /v1/auth/register`. With email confirmation off (Sprint 1), the answer is `201` and the user is signed in.
