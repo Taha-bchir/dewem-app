@@ -1,8 +1,10 @@
 import type { Tables } from '@dewem/database/types';
-import type { MealEntry } from '@dewem/validators';
+import { validationError } from '@dewem/utils';
+import type { MealEntry, UpdateMealEntryInput } from '@dewem/validators';
 import {
   createUserClientFactory,
   databaseError,
+  PG_ERROR,
   type SupabaseConfig,
   type UserScope,
 } from '../lib/supabase';
@@ -10,6 +12,15 @@ import {
 export type MealEntryStore = {
   /** All of the caller's entries for one day (`YYYY-MM-DD`), oldest first. */
   listByDay(scope: UserScope & { date: string }): Promise<MealEntry[]>;
+  /**
+   * Changes one of the caller's entries. `null` if it does not exist or belongs to someone
+   * else. Throws `VALIDATION_FAILED` if the food does not exist or uses another unit.
+   */
+  update(
+    scope: UserScope & { id: string; changes: UpdateMealEntryInput },
+  ): Promise<MealEntry | null>;
+  /** Deletes one of the caller's entries. `false` if there was none to delete. */
+  remove(scope: UserScope & { id: string }): Promise<boolean>;
 };
 
 type MealEntryRow = Pick<
@@ -97,6 +108,63 @@ export function createSupabaseMealEntryStore(
         if (data.length === 0 || rows.length >= (count ?? 0)) break;
       }
       return rows.map(toMealEntry);
+    },
+
+    async update({ accessToken, userId, id, changes }) {
+      const client = asUser(accessToken);
+      // Fields left undefined are dropped from the request, so they stay as they are.
+      const { data, error } = await client
+        .from('meal_entries')
+        .update({
+          food_id: changes.foodId,
+          quantity: changes.quantity,
+          quantity_unit: changes.quantityUnit,
+          meal_type: changes.mealType,
+          eaten_on: changes.eatenOn,
+        })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select(ENTRY_COLUMNS)
+        .maybeSingle();
+      if (!error) {
+        return data ? toMealEntry(data as unknown as MealEntryRow) : null;
+      }
+      if (error.code !== PG_ERROR.foreignKeyViolation) {
+        throw databaseError(error);
+      }
+
+      // The pair (food, unit) matches no food: find out which of the two is wrong.
+      if (changes.foodId) {
+        const { data: food, error: foodError } = await client
+          .from('foods')
+          .select('id')
+          .eq('id', changes.foodId)
+          .maybeSingle();
+        if (foodError) throw databaseError(foodError);
+        if (!food) {
+          throw validationError([
+            { path: ['foodId'], message: 'Choose a food that exists.' },
+          ]);
+        }
+      }
+      throw validationError([
+        {
+          path: ['quantityUnit'],
+          message: 'Enter the quantity in the serving unit of the food.',
+        },
+      ]);
+    },
+
+    async remove({ accessToken, userId, id }) {
+      const { data, error } = await asUser(accessToken)
+        .from('meal_entries')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id')
+        .maybeSingle();
+      if (error) throw databaseError(error);
+      return data !== null;
     },
   };
 }

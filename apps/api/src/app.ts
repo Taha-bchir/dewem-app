@@ -19,6 +19,7 @@ import {
 } from './routes/coach-applications';
 import { createFavoriteRoutes } from './routes/favorites';
 import { createFitnessGoalRoutes } from './routes/fitness-goals';
+import { createMealEntryRoutes } from './routes/meal-entries';
 import { createNutritionRoutes } from './routes/nutrition';
 import { createProfileRoutes } from './routes/profile';
 import {
@@ -124,6 +125,10 @@ app.route(
   createWorkoutSessionRoutes({ authorize, workoutSessions, logger }),
 );
 
+app.route(
+  '/v1/me/meal-entries',
+  createMealEntryRoutes({ authorize, mealEntries, logger }),
+);
 app.route(
   '/v1/me/nutrition',
   createNutritionRoutes({ authorize, mealEntries }),

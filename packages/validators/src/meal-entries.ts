@@ -35,6 +35,30 @@ export const mealEntrySchema = z.object({
 });
 export type MealEntry = z.infer<typeof mealEntrySchema>;
 
+/** The latest day it can be anywhere on Earth: up to 14 hours ahead of UTC. */
+const latestDay = () =>
+  new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/**
+ * Changes to a meal entry. Only these fields can change; anything else, such as `userId`,
+ * is refused. The database also checks that the unit is the food's own.
+ */
+export const updateMealEntrySchema = z
+  .strictObject({
+    foodId: z.uuid({ error: 'Enter the id of a food.' }),
+    quantity: foodQuantitySchema,
+    quantityUnit: foodUnitSchema,
+    mealType: mealTypeSchema,
+    eatenOn: mealDateSchema.refine((date) => date <= latestDay(), {
+      error: 'Enter a date that is not in the future.',
+    }),
+  })
+  .partial()
+  .refine((changes) => Object.values(changes).some((v) => v !== undefined), {
+    error: 'Enter at least one field to change.',
+  });
+export type UpdateMealEntryInput = z.infer<typeof updateMealEntrySchema>;
+
 /** `GET /v1/me/nutrition/daily`: the day is required, so the server never guesses a time zone. */
 export const dailyNutritionQuerySchema = z.strictObject({
   date: mealDateSchema,

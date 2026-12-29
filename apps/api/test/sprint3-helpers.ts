@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
+import { validationError } from '@dewem/utils';
 import type { Food, MealEntry } from '@dewem/validators';
+import { createMealEntryRoutes } from '../src/routes/meal-entries';
 import { createNutritionRoutes } from '../src/routes/nutrition';
 import type { MealEntryStore } from '../src/stores/meal-entries';
 import { userA, userB } from './auth-helpers';
@@ -68,6 +70,24 @@ export function createMemoryMealEntryStore() {
         .filter((row) => row.userId === userId && row.entry.eatenOn === date)
         .map((row) => row.entry),
     ),
+    update: vi.fn(async ({ userId, id, changes }) => {
+      const row = rows.get(id);
+      if (!row || row.userId !== userId) return null;
+      const { foodId, ...fields } = changes;
+      const food = foodId
+        ? Object.values(foods).find((item) => item.id === foodId)
+        : row.entry.food;
+      if (!food) throw validationError([{ path: ['foodId'], message: '' }]);
+      const entry = { ...row.entry, ...fields, food };
+      if (entry.quantityUnit !== food.servingUnit) {
+        throw validationError([{ path: ['quantityUnit'], message: '' }]);
+      }
+      rows.set(id, { userId, entry });
+      return entry;
+    }),
+    remove: vi.fn(async ({ userId, id }) =>
+      rows.get(id)?.userId === userId ? rows.delete(id) : false,
+    ),
   };
   return { store, rows, add };
 }
@@ -87,6 +107,14 @@ export function createSprint3TestApp() {
     }),
   );
 
+  base.app.route(
+    '/v1/me/meal-entries',
+    createMealEntryRoutes({
+      authorize: base.authorize,
+      mealEntries: meals.store,
+      logger: base.logger,
+    }),
+  );
   base.app.route(
     '/v1/me/nutrition',
     createNutritionRoutes({

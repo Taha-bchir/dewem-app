@@ -12,12 +12,13 @@ function builder(table: string) {
   calls.push(['from', table]);
   const next = () => results.shift() ?? { data: null, error: null };
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'order', 'range']) {
+  for (const method of ['select', 'update', 'delete', 'eq', 'order', 'range']) {
     chain[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return chain;
     };
   }
+  chain.maybeSingle = () => Promise.resolve(next());
   chain.then = (resolve: (value: Result) => unknown) => resolve(next());
   return chain;
 }
@@ -87,5 +88,59 @@ describe('listByDay', () => {
   it('hides database failures', async () => {
     results = [{ data: null, error: dbError('XX000') }];
     await expect(list()).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
+  });
+});
+
+describe('update', () => {
+  const update = (changes: object) =>
+    store().update({ ...scope, id: entryIds.member, changes });
+
+  it('changes only the caller’s entry', async () => {
+    results = [{ data: row, error: null }];
+    expect(await update({ quantity: 50 })).toEqual(mealEntry());
+    expect(calls).toContainEqual(['update', { quantity: 50 }]);
+    expect(calls).toContainEqual(['eq', 'id', entryIds.member]);
+    expect(calls).toContainEqual(['eq', 'user_id', userA.id]);
+  });
+
+  it('answers null when no own entry matches', async () => {
+    expect(await update({ quantity: 50 })).toBeNull();
+  });
+
+  it.each([
+    ['an unknown food', null, 'foodId'],
+    ['the wrong unit', { id: foods.egg.id }, 'quantityUnit'],
+  ])('names the field for %s', async (_, food, field) => {
+    results = [
+      { data: null, error: dbError('23503') },
+      { data: food, error: null },
+    ];
+    await expect(update({ foodId: foods.egg.id })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fields: [{ field }],
+    });
+  });
+
+  it('hides other database failures', async () => {
+    results = [{ data: null, error: dbError('XX000') }];
+    await expect(update({ quantity: 1 })).rejects.toMatchObject({
+      code: 'INTERNAL_ERROR',
+    });
+  });
+});
+
+describe('remove', () => {
+  const remove = () => store().remove({ ...scope, id: entryIds.member });
+
+  it('deletes only the caller’s entry', async () => {
+    results = [{ data: { id: entryIds.member }, error: null }];
+    expect(await remove()).toBe(true);
+    expect(calls).toContainEqual(['delete']);
+    expect(calls).toContainEqual(['eq', 'id', entryIds.member]);
+    expect(calls).toContainEqual(['eq', 'user_id', userA.id]);
+  });
+
+  it('reports when nothing was deleted', async () => {
+    expect(await remove()).toBe(false);
   });
 });
