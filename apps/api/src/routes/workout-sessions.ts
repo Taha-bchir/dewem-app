@@ -1,22 +1,42 @@
 import { Hono } from 'hono';
 import { AppError } from '@dewem/utils';
 import {
+  completedWorkoutsQuerySchema,
   exercisePositionSchema,
   recordProgressSchema,
   startWorkoutSessionSchema,
   workoutHistoryQuerySchema,
+  type CompletedWorkout,
+  type CompletedWorkoutList,
+  type WorkoutSession,
   type WorkoutSessionList,
 } from '@dewem/validators';
 import type { Logger } from '../auth/gateway';
+import { addDays, localDay, startOfDay } from '../lib/calendar';
 import { readIdParam, readJsonBody, readQuery } from '../lib/validation';
 import type { AccountVariables, Authorize } from '../middleware/authorize';
+import type { UserSettingsStore } from '../stores/user-settings';
 import type { WorkoutSessionStore } from '../stores/workout-sessions';
 
 export type WorkoutSessionRouteDeps = {
   authorize: Authorize;
   workoutSessions: WorkoutSessionStore;
+  readSettings: UserSettingsStore['read'];
   logger: Logger;
 };
+
+/** `null` for a session that is not completed: it has no place in the history. */
+function toCompletedWorkout(
+  { status, abandonedAt, completedAt, ...session }: WorkoutSession,
+  timeZone: string,
+): CompletedWorkout | null {
+  if (status !== 'completed' || abandonedAt || !completedAt) return null;
+  return {
+    ...session,
+    completedAt,
+    completedOn: localDay(new Date(completedAt), timeZone),
+  };
+}
 
 /**
  * The signed-in user's workout sessions. Mount it at `/v1`:
@@ -26,7 +46,8 @@ export type WorkoutSessionRouteDeps = {
  * - `GET /v1/workout-sessions/:id`
  * - `PATCH /v1/workout-sessions/:id/exercises/:position` records progress
  * - `POST /v1/workout-sessions/:id/complete` and `/abandon`
- * - `GET /v1/me/workout-sessions` is the history
+ * - `GET /v1/me/workout-sessions` lists sessions of any status, without their exercises
+ * - `GET /v1/me/workout-history` is the history: completed workouts only, in full
  *
  * The user id always comes from the session, never from the request, and another user's
  * session answers `404` like one that does not exist.
@@ -142,6 +163,34 @@ export function createWorkoutSessionRoutes(deps: WorkoutSessionRouteDeps) {
     const body: WorkoutSessionList = {
       sessions,
       page: { total, limit: query.limit, offset: query.offset },
+    };
+    return c.json(body, 200);
+  });
+
+  routes.get('/me/workout-history', deps.authorize(), async (c) => {
+    const { from, to, limit, offset } = readQuery(
+      c,
+      completedWorkoutsQuerySchema,
+    );
+    const scope = {
+      accessToken: c.get('accessToken'),
+      userId: c.get('user').id,
+    };
+    const { timeZone } = await deps.readSettings(scope);
+    const { sessions, total } = await deps.workoutSessions.listCompleted({
+      ...scope,
+      from: from ? startOfDay(from, timeZone) : undefined,
+      before: to ? startOfDay(addDays(to, 1), timeZone) : undefined,
+      page: { limit, offset },
+    });
+
+    c.header('Cache-Control', 'no-store');
+    const body: CompletedWorkoutList = {
+      workouts: sessions.flatMap(
+        (session) => toCompletedWorkout(session, timeZone) ?? [],
+      ),
+      timeZone,
+      page: { total, limit, offset },
     };
     return c.json(body, 200);
   });

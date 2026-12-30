@@ -137,6 +137,7 @@ The OpenAPI document (`/api-docs` in the web app) covers the accounts and profil
 | `PATCH`  | `/v1/me/meal-entries/:id`                | Signed-in user | Changes the caller's entry and returns it. `404` if it does not exist or belongs to someone else, `422 VALIDATION_FAILED` for invalid fields, an unknown food or the wrong unit.                  |
 | `DELETE` | `/v1/me/meal-entries/:id`                | Signed-in user | Deletes the caller's entry (`204`). `404` if it does not exist, was already deleted or belongs to someone else.                                                                                   |
 | `GET`    | `/v1/me/nutrition/history?period=&date=` | Signed-in user | The caller's meals for a day, week or month, with totals per day and for the period. See [Meal history](#meal-history).                                                                           |
+| `GET`    | `/v1/me/workout-history`                 | Signed-in user | The caller's completed workouts in full, latest first. See [Workout history](#workout-history).                                                                                                   |
 | `GET`    | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`: the caller's time zone, `UTC` until it is set.                                                                                                                                    |
 | `PATCH`  | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`, an IANA name such as `Europe/Paris`. `422 VALIDATION_FAILED` for an unknown zone or a fixed offset such as `+02:00`.                                                              |
 
@@ -160,6 +161,12 @@ Set the time zone once, for example after sign-in, from `Intl.DateTimeFormat().r
 - The answer is `{ period, from, to, timeZone, today, consumed, incompleteNutrients, days }`. `days` has one item for **every** day of the period, oldest first, also for days without entries: `{ date, consumed, incompleteNutrients, entries }`. Within a day, the entry added first comes first.
 - `consumed` and `incompleteNutrients` work as in the daily nutrition, per day and for the whole period.
 - Entries are stored under the user's local day, so changing the time zone never moves an old entry to another day.
+
+#### Workout history
+
+- The answer is `{ workouts, timeZone, page }`. Each workout is `{ id, routineId, routineTitle, startedAt, completedAt, completedOn, updatedAt, exercises }`, with the exercises as in `GET /v1/workout-sessions/:id`.
+- Only completed sessions, ordered by completion date, latest first. Sessions in progress and abandoned ones are never included.
+- Optional `from` and `to` (`YYYY-MM-DD`, both included) are days in the user's time zone, like `completedOn`. `limit` (1 to 50, default 20) and `offset` page.
 
 ### Sprint 1 flow for the web app
 

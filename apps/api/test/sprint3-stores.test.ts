@@ -43,6 +43,8 @@ const { createSupabaseMealEntryStore } =
   await import('../src/stores/meal-entries');
 const { createSupabaseUserSettingsStore } =
   await import('../src/stores/user-settings');
+const { createSupabaseWorkoutSessionStore } =
+  await import('../src/stores/workout-sessions');
 
 const config = {
   url: 'https://project.supabase.co',
@@ -78,6 +80,75 @@ describe('meal entry store: listByRange', () => {
     expect(
       calls.flatMap(([method, column]) => (method === 'order' ? [column] : [])),
     ).toEqual(['eaten_on', 'created_at', 'id']);
+  });
+});
+
+describe('workout session store: listCompleted', () => {
+  const list = (range: { from?: Date; before?: Date } = {}) =>
+    createSupabaseWorkoutSessionStore(config).listCompleted({
+      ...scope,
+      ...range,
+      page: { limit: 20, offset: 40 },
+    });
+  const row = {
+    id: 'session',
+    routine_id: 'routine',
+    routine_title: 'Strength',
+    exercises: [{ name: 'Squat', sets: 3, reps: 5 }],
+    status: 'completed',
+    started_at: '2026-12-20T10:00:00+00:00',
+    completed_at: '2026-12-20T11:00:00+00:00',
+    abandoned_at: null,
+    updated_at: '2026-12-20T11:00:00+00:00',
+    workout_session_exercises: [
+      {
+        position: 1,
+        target_sets: 3,
+        completed_sets: 3,
+        completed_at: '2026-12-20T10:30:00+00:00',
+      },
+    ],
+  };
+
+  it('asks only for the caller’s completed sessions, by completion date', async () => {
+    results = [{ data: [row], error: null, count: 41 }];
+    const from = new Date('2026-12-19T23:00:00Z');
+    const before = new Date('2026-12-20T23:00:00Z');
+    const { sessions, total } = await list({ from, before });
+
+    expect(total).toBe(41);
+    expect(sessions).toMatchObject([
+      {
+        status: 'completed',
+        completedAt: '2026-12-20T11:00:00.000Z',
+        exercises: [{ position: 1, name: 'Squat', completedSets: 3 }],
+      },
+    ]);
+    expect(calls).toContainEqual(['eq', 'user_id', userA.id]);
+    expect(calls).toContainEqual(['eq', 'status', 'completed']);
+    expect(calls).toContainEqual(['gte', 'completed_at', from.toISOString()]);
+    expect(calls).toContainEqual(['lt', 'completed_at', before.toISOString()]);
+    expect(calls).toContainEqual([
+      'order',
+      'completed_at',
+      { ascending: false },
+    ]);
+    expect(calls).toContainEqual(['range', 40, 59]);
+  });
+
+  it('answers an empty page past the last session, and hides failures', async () => {
+    results = [
+      {
+        data: null,
+        error: dbError(
+          'PGRST103',
+          'An offset of 40 was requested, but there are only 3 rows.',
+        ),
+      },
+      failure,
+    ];
+    expect(await list()).toEqual({ sessions: [], total: 3 });
+    await expect(list()).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
   });
 });
 

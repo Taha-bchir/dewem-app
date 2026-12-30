@@ -126,10 +126,16 @@ app.route(
 );
 // Favorites span /v1/routines/:id/favorite and /v1/me/favorite-routines.
 app.route('/v1', createFavoriteRoutes({ authorize, favorites, logger }));
-// Workout sessions span /v1/workout-sessions and /v1/me/workout-sessions.
+// Workout sessions span /v1/workout-sessions, /v1/me/workout-sessions and
+// /v1/me/workout-history.
 app.route(
   '/v1',
-  createWorkoutSessionRoutes({ authorize, workoutSessions, logger }),
+  createWorkoutSessionRoutes({
+    authorize,
+    workoutSessions,
+    readSettings: settings.read,
+    logger,
+  }),
 );
 
 app.route(

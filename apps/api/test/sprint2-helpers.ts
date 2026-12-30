@@ -487,6 +487,28 @@ export function createMemoryWorkoutSessionStore(
           }),
       };
     }),
+    listCompleted: vi.fn(async ({ userId, from, before, page }) => {
+      const matching = [...rows.values()]
+        .filter((row) => row.userId === userId)
+        .map((row) => ({
+          ...row,
+          at: new Date(row.session.completedAt ?? NaN).getTime(),
+        }))
+        .filter(({ session, at }) => {
+          if (session.status !== 'completed') return false;
+          return (
+            at >= (from?.getTime() ?? -Infinity) &&
+            at < (before?.getTime() ?? Infinity)
+          );
+        })
+        .sort((a, b) => b.at - a.at || b.seq - a.seq);
+      return {
+        total: matching.length,
+        sessions: matching
+          .slice(page.offset, page.offset + page.limit)
+          .map(({ session }) => copy(session)),
+      };
+    }),
   };
   return { store, rows };
 }
@@ -566,6 +588,7 @@ export function createSprint2TestApp() {
     createWorkoutSessionRoutes({
       authorize,
       workoutSessions: workoutSessions.store,
+      readSettings: settings.store.read,
       logger,
     }),
   );

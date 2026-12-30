@@ -120,3 +120,46 @@ export const workoutSessionListSchema = z.object({
   }),
 });
 export type WorkoutSessionList = z.infer<typeof workoutSessionListSchema>;
+
+const historyDateSchema = z.iso
+  .date({ error: 'Enter the date as YYYY-MM-DD.', abort: true })
+  .refine((date) => date >= '2000-01-01' && date < '3000-01-01', {
+    error: 'Enter a date from 2000-01-01 on.',
+  });
+
+/**
+ * `GET /v1/me/workout-history`: completed workouts only, latest first. `from` and `to` are
+ * days in the user's own time zone, both included. Unknown parameters are refused, so a
+ * `status` can never widen the history.
+ */
+export const completedWorkoutsQuerySchema = workoutHistoryQuerySchema
+  .omit({ status: true })
+  .extend({
+    from: historyDateSchema.optional(),
+    to: historyDateSchema.optional(),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, {
+    path: ['to'],
+    error: 'Enter an end date that is not before the start date.',
+  });
+export type CompletedWorkoutsQuery = z.infer<
+  typeof completedWorkoutsQuerySchema
+>;
+
+/** A finished workout, with everything that was recorded for it. */
+export const completedWorkoutSchema = workoutSessionSchema
+  .omit({ status: true, abandonedAt: true })
+  .extend({
+    completedAt: timestamp,
+    /** The day it was completed, in the user's own time zone. */
+    completedOn: z.iso.date(),
+  });
+export type CompletedWorkout = z.infer<typeof completedWorkoutSchema>;
+
+export const completedWorkoutListSchema = z.object({
+  workouts: z.array(completedWorkoutSchema),
+  /** The time zone `completedOn`, `from` and `to` refer to. */
+  timeZone: z.string(),
+  page: workoutSessionListSchema.shape.page,
+});
+export type CompletedWorkoutList = z.infer<typeof completedWorkoutListSchema>;

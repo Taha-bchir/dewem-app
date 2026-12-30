@@ -49,6 +49,17 @@ export type WorkoutSessionStore = {
       page: WorkoutHistoryPage;
     },
   ): Promise<{ sessions: WorkoutSessionSummary[]; total: number }>;
+  /**
+   * The caller's completed sessions with their exercises, latest completed first. `from` is
+   * the first moment to include and `before` the first one to leave out.
+   */
+  listCompleted(
+    scope: UserScope & {
+      from?: Date;
+      before?: Date;
+      page: WorkoutHistoryPage;
+    },
+  ): Promise<{ sessions: WorkoutSession[]; total: number }>;
 };
 
 export const WORKOUT_SESSION_MESSAGES = {
@@ -147,6 +158,15 @@ function toSummary(
       (item) => item.completed_at !== null,
     ).length,
   };
+}
+
+/**
+ * PostgREST refuses an offset past the last row, which is just an empty page. Answers how
+ * many rows there are, or throws if the error is something else.
+ */
+function totalPastLastRow(error: Parameters<typeof databaseError>[0]): number {
+  if (error.code !== 'PGRST103') throw databaseError(error);
+  return Number(/only (\d+) rows?/.exec(error.details ?? '')?.[1] ?? 0);
 }
 
 /**
@@ -304,19 +324,32 @@ export function createSupabaseWorkoutSessionStore(
         .order('started_at', { ascending: false })
         .order('id', { ascending: false })
         .range(page.offset, page.offset + page.limit - 1);
-      if (error) {
-        // PostgREST refuses an offset past the last row: that is just an empty page.
-        if (error.code === 'PGRST103') {
-          const total = /only (\d+) rows?/.exec(error.details ?? '')?.[1];
-          return { sessions: [], total: total ? Number(total) : 0 };
-        }
-        throw databaseError(error);
-      }
+      if (error) return { sessions: [], total: totalPastLastRow(error) };
       return {
         sessions: (data ?? []).map((row) =>
           toSummary(row as unknown as Parameters<typeof toSummary>[0]),
         ),
         total: count ?? data?.length ?? 0,
+      };
+    },
+
+    async listCompleted({ accessToken, userId, from, before, page }) {
+      let query = asUser(accessToken)
+        .from('workout_sessions')
+        .select(SESSION_COLUMNS, { count: 'exact' })
+        .eq('user_id', userId)
+        .eq('status', 'completed');
+      if (from) query = query.gte('completed_at', from.toISOString());
+      if (before) query = query.lt('completed_at', before.toISOString());
+
+      const { data, error, count } = await query
+        .order('completed_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(page.offset, page.offset + page.limit - 1);
+      if (error) return { sessions: [], total: totalPastLastRow(error) };
+      return {
+        sessions: data.map((row) => toSession(row as unknown as SessionRow)),
+        total: count ?? data.length,
       };
     },
   };
