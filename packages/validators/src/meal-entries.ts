@@ -17,7 +17,7 @@ export const MEAL_DATE_MIN = '2000-01-01';
 
 /** A calendar day as `YYYY-MM-DD`, in the user's own time zone. */
 export const mealDateSchema = z.iso
-  .date({ error: 'Enter the date as YYYY-MM-DD.' })
+  .date({ error: 'Enter the date as YYYY-MM-DD.', abort: true })
   .refine((date) => date >= MEAL_DATE_MIN, {
     error: `Enter a date from ${MEAL_DATE_MIN} on.`,
   });
@@ -89,3 +89,47 @@ export const dailyNutritionSchema = z.object({
   entries: z.array(mealEntrySchema),
 });
 export type DailyNutrition = z.infer<typeof dailyNutritionSchema>;
+
+export const MEAL_HISTORY_PERIODS = ['day', 'week', 'month'] as const;
+export const mealHistoryPeriodSchema = z.enum(MEAL_HISTORY_PERIODS, {
+  error: 'Choose day, week or month.',
+});
+export type MealHistoryPeriod = z.infer<typeof mealHistoryPeriodSchema>;
+
+/**
+ * `GET /v1/me/nutrition/history`: the day, the week from Monday to Sunday or the calendar
+ * month that contains `date`. Without a date, today in the user's own time zone.
+ */
+export const mealHistoryQuerySchema = z.strictObject({
+  period: mealHistoryPeriodSchema.default('day'),
+  date: mealDateSchema
+    .refine((date) => date <= latestDay(), {
+      error: 'Enter a date that is not in the future.',
+    })
+    .optional(),
+});
+export type MealHistoryQuery = z.infer<typeof mealHistoryQuerySchema>;
+
+const consumedSchema = dailyNutritionSchema.pick({
+  consumed: true,
+  incompleteNutrients: true,
+});
+
+/** Every day of a period, in order, with its entries. */
+export const mealHistorySchema = consumedSchema.extend({
+  period: mealHistoryPeriodSchema,
+  /** The first and last day of the period, both included. */
+  from: z.iso.date(),
+  to: z.iso.date(),
+  /** The user's time zone, and the day it is there now. */
+  timeZone: z.string(),
+  today: z.iso.date(),
+  /** One item per day, also for days without entries. */
+  days: z.array(
+    consumedSchema.extend({
+      date: z.iso.date(),
+      entries: z.array(mealEntrySchema),
+    }),
+  ),
+});
+export type MealHistory = z.infer<typeof mealHistorySchema>;

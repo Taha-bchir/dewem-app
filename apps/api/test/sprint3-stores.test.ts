@@ -39,6 +39,8 @@ vi.mock('@supabase/server/core', () => ({
   }),
 }));
 
+const { createSupabaseMealEntryStore } =
+  await import('../src/stores/meal-entries');
 const { createSupabaseUserSettingsStore } =
   await import('../src/stores/user-settings');
 
@@ -57,6 +59,26 @@ const failure = { data: null, error: dbError('XX000') };
 beforeEach(() => {
   calls = [];
   results = [];
+});
+
+describe('meal entry store: listByRange', () => {
+  it('reads the caller’s entries for the days, in a stable order', async () => {
+    results = [{ data: [], error: null, count: 0 }];
+    const store = createSupabaseMealEntryStore(config);
+    expect(
+      await store.listByRange({
+        ...scope,
+        from: '2026-12-28',
+        to: '2027-01-03',
+      }),
+    ).toEqual([]);
+    expect(calls).toContainEqual(['eq', 'user_id', userA.id]);
+    expect(calls).toContainEqual(['gte', 'eaten_on', '2026-12-28']);
+    expect(calls).toContainEqual(['lte', 'eaten_on', '2027-01-03']);
+    expect(
+      calls.flatMap(([method, column]) => (method === 'order' ? [column] : [])),
+    ).toEqual(['eaten_on', 'created_at', 'id']);
+  });
 });
 
 describe('user settings store', () => {

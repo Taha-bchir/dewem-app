@@ -71,6 +71,17 @@ export function createMemoryMealEntryStore() {
         .filter((row) => row.userId === userId && row.entry.eatenOn === date)
         .map((row) => row.entry),
     ),
+    listByRange: vi.fn(async ({ userId, from, to }) =>
+      [...rows.values()]
+        .filter((row) => row.userId === userId)
+        .map((row) => row.entry)
+        .filter((entry) => entry.eatenOn >= from && entry.eatenOn <= to)
+        .sort((a, b) =>
+          `${a.eatenOn}${a.createdAt}`.localeCompare(
+            `${b.eatenOn}${b.createdAt}`,
+          ),
+        ),
+    ),
     update: vi.fn(async ({ userId, id, changes }) => {
       const row = rows.get(id);
       if (!row || row.userId !== userId) return null;
@@ -121,6 +132,7 @@ export function createSprint3TestApp() {
     createNutritionRoutes({
       authorize: base.authorize,
       mealEntries: meals.store,
+      readSettings: base.settings.store.read,
     }),
   );
   base.app.route(

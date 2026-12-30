@@ -6,12 +6,17 @@ import {
   databaseError,
   PG_ERROR,
   type SupabaseConfig,
+  type UserClient,
   type UserScope,
 } from '../lib/supabase';
 
 export type MealEntryStore = {
   /** All of the caller's entries for one day (`YYYY-MM-DD`), oldest first. */
   listByDay(scope: UserScope & { date: string }): Promise<MealEntry[]>;
+  /** All of the caller's entries from one day to another, both included, oldest day first. */
+  listByRange(
+    scope: UserScope & { from: string; to: string },
+  ): Promise<MealEntry[]>;
   /**
    * Changes one of the caller's entries. `null` if it does not exist or belongs to someone
    * else. Throws `VALIDATION_FAILED` if the food does not exist or uses another unit.
@@ -49,6 +54,13 @@ type MealEntryRow = Pick<
 const ENTRY_COLUMNS =
   'id, quantity, quantity_unit, meal_type, eaten_on, created_at, updated_at, food:foods!inner(id, name, serving_size, serving_unit, calories_kcal, protein_g, carbs_g, fat_g)';
 
+const selectEntries = (client: UserClient, userId: string) =>
+  client
+    .from('meal_entries')
+    .select(ENTRY_COLUMNS, { count: 'exact' })
+    .eq('user_id', userId);
+type EntryQuery = ReturnType<typeof selectEntries>;
+
 const toIso = (value: string) => new Date(value).toISOString();
 
 function toMealEntry(row: MealEntryRow): MealEntry {
@@ -83,32 +95,40 @@ export function createSupabaseMealEntryStore(
 ): MealEntryStore {
   const asUser = createUserClientFactory(config);
 
-  return {
-    async listByDay({ accessToken, userId, date }) {
-      const client = asUser(accessToken);
-      const rows: MealEntryRow[] = [];
+  async function readAll(
+    { accessToken, userId }: UserScope,
+    onDays: (query: EntryQuery) => EntryQuery,
+  ): Promise<MealEntry[]> {
+    const client = asUser(accessToken);
+    const rows: MealEntryRow[] = [];
 
-      // Supabase caps the rows of one response. Read on until the day is complete, so a
-      // total is never calculated from part of it.
-      for (;;) {
-        const { data, error, count } = await client
-          .from('meal_entries')
-          .select(ENTRY_COLUMNS, { count: 'exact' })
-          .eq('user_id', userId)
-          .eq('eaten_on', date)
-          .order('created_at', { ascending: true })
-          .order('id', { ascending: true })
-          .range(rows.length, rows.length + 999);
-        if (error) {
-          // Entries removed between two reads: there is nothing past the last row.
-          if (error.code === 'PGRST103') break;
-          throw databaseError(error);
-        }
-        rows.push(...(data as unknown as MealEntryRow[]));
-        if (data.length === 0 || rows.length >= (count ?? 0)) break;
+    // Supabase caps the rows of one response. Read on until the days are complete, so a
+    // total is never calculated from part of them.
+    for (;;) {
+      const { data, error, count } = await onDays(selectEntries(client, userId))
+        .order('eaten_on', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(rows.length, rows.length + 999);
+      if (error) {
+        // Entries removed between two reads: there is nothing past the last row.
+        if (error.code === 'PGRST103') break;
+        throw databaseError(error);
       }
-      return rows.map(toMealEntry);
-    },
+      rows.push(...(data as unknown as MealEntryRow[]));
+      if (data.length === 0 || rows.length >= (count ?? 0)) break;
+    }
+    return rows.map(toMealEntry);
+  }
+
+  return {
+    listByDay: ({ date, ...scope }) =>
+      readAll(scope, (query) => query.eq('eaten_on', date)),
+
+    listByRange: ({ from, to, ...scope }) =>
+      readAll(scope, (query) =>
+        query.gte('eaten_on', from).lte('eaten_on', to),
+      ),
 
     async update({ accessToken, userId, id, changes }) {
       const client = asUser(accessToken);

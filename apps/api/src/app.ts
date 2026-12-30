@@ -138,7 +138,11 @@ app.route(
 );
 app.route(
   '/v1/me/nutrition',
-  createNutritionRoutes({ authorize, mealEntries }),
+  createNutritionRoutes({
+    authorize,
+    mealEntries,
+    readSettings: settings.read,
+  }),
 );
 
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.

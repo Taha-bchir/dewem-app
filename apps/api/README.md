@@ -136,6 +136,7 @@ The OpenAPI document (`/api-docs` in the web app) covers the accounts and profil
 | `GET`    | `/v1/me/nutrition/daily?date=YYYY-MM-DD` | Signed-in user | `{ date, consumed, incompleteNutrients, targets, entries }`: what the caller consumed that day. `date` is required (the user's local day). `422 VALIDATION_FAILED` for a missing or invalid date. |
 | `PATCH`  | `/v1/me/meal-entries/:id`                | Signed-in user | Changes the caller's entry and returns it. `404` if it does not exist or belongs to someone else, `422 VALIDATION_FAILED` for invalid fields, an unknown food or the wrong unit.                  |
 | `DELETE` | `/v1/me/meal-entries/:id`                | Signed-in user | Deletes the caller's entry (`204`). `404` if it does not exist, was already deleted or belongs to someone else.                                                                                   |
+| `GET`    | `/v1/me/nutrition/history?period=&date=` | Signed-in user | The caller's meals for a day, week or month, with totals per day and for the period. See [Meal history](#meal-history).                                                                           |
 | `GET`    | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`: the caller's time zone, `UTC` until it is set.                                                                                                                                    |
 | `PATCH`  | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`, an IANA name such as `Europe/Paris`. `422 VALIDATION_FAILED` for an unknown zone or a fixed offset such as `+02:00`.                                                              |
 
@@ -152,6 +153,13 @@ Each entry is `{ id, food, quantity, quantityUnit, mealType, eatenOn, createdAt,
 #### Time zone
 
 Set the time zone once, for example after sign-in, from `Intl.DateTimeFormat().resolvedOptions().timeZone`. It decides which day "today" is in the meal history, and on which day a workout was completed. Until it is set, days follow UTC.
+
+#### Meal history
+
+- `period` is `day` (default), `week` (Monday to Sunday) or `month` (calendar month). `date` is any day in the period; without it, today in the user's time zone. A future date answers `422`.
+- The answer is `{ period, from, to, timeZone, today, consumed, incompleteNutrients, days }`. `days` has one item for **every** day of the period, oldest first, also for days without entries: `{ date, consumed, incompleteNutrients, entries }`. Within a day, the entry added first comes first.
+- `consumed` and `incompleteNutrients` work as in the daily nutrition, per day and for the whole period.
+- Entries are stored under the user's local day, so changing the time zone never moves an old entry to another day.
 
 ### Sprint 1 flow for the web app
 
