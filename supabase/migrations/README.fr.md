@@ -27,6 +27,10 @@ Chaque migration peut avoir un script de vérification dans `supabase/tests/`, n
 
 Voir [../../docs/ROUTINES-DATA-MODEL.fr.md](../../docs/ROUTINES-DATA-MODEL.fr.md) pour les colonnes de `public.routines`, la forme d'un exercice, les valeurs d'équipement, les données de départ et des exemples de requêtes.
 
+## Réglages des utilisateurs
+
+`public.user_settings` contient les réglages de chaque compte, pour l'instant seulement `time_zone` (un nom IANA, `UTC` par défaut). Ce réglage détermine à quel jour correspondent « aujourd'hui » et une séance terminée. Un compte sans ligne utilise les valeurs par défaut. Chacun ne peut lire, ajouter et modifier que sa propre ligne.
+
 ## Modèle de données de la nutrition
 
 Voir [../../docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) (en anglais) pour `public.foods` et `public.meal_entries`.

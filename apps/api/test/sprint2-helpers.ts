@@ -9,6 +9,7 @@ import type {
   FitnessGoal,
   Profile,
   Routine,
+  UserSettings,
   WorkoutSession,
 } from '@dewem/validators';
 import { createAuthorize } from '../src/middleware/authorize';
@@ -30,6 +31,7 @@ import type { CoachApplicationStore } from '../src/stores/coach-applications';
 import type { FavoriteStore } from '../src/stores/favorites';
 import type { FitnessGoalStore } from '../src/stores/fitness-goals';
 import type { RoutineStore } from '../src/stores/routines';
+import type { UserSettingsStore } from '../src/stores/user-settings';
 import {
   WORKOUT_SESSION_MESSAGES,
   type WorkoutSessionStore,
@@ -82,6 +84,21 @@ export function createMemoryGoalStore() {
     }),
   };
   return { store, goals };
+}
+
+/** Settings kept per user. Everyone starts in UTC. */
+export function createMemorySettingsStore() {
+  const settings = new Map<string, UserSettings>();
+  const store: UserSettingsStore = {
+    read: vi.fn(
+      async ({ userId }) => settings.get(userId) ?? { timeZone: 'UTC' },
+    ),
+    update: vi.fn(async ({ userId, changes }) => {
+      settings.set(userId, changes);
+      return changes;
+    }),
+  };
+  return { store, settings };
 }
 
 /**
@@ -506,6 +523,7 @@ export function createSprint2TestApp() {
   });
 
   const goals = createMemoryGoalStore();
+  const settings = createMemorySettingsStore();
   const coaches = createMemoryCoachStore(profiles);
   const routines = createMemoryRoutineStore();
   const favorites = createMemoryFavoriteStore(routines.rows);
@@ -574,6 +592,7 @@ export function createSprint2TestApp() {
     readProfile,
     logger,
     goals,
+    settings,
     coaches,
     routines,
     favorites,

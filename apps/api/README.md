@@ -127,7 +127,7 @@ Every path under `/v1/admin` first passes the shared `authorize('admin')` guard,
 | `equipment`                  | The equipment the member has, comma-separated (`equipment=mat,bench`) or repeated. A routine matches when it lists equipment and needs nothing outside this set; `none` routines always match. Values: `none`, `dumbbells`, `kettlebell`, `resistance_band`, `barbell`, `pull_up_bar`, `bench`, `mat`. Routines with no equipment listed never match an equipment filter. |
 | `limit`, `offset`            | Paging: `limit` 1 to 50 (default 20), `offset` from 0 (default 0). `page.total` counts all matches.                                                                                                                                                                                                                                                                       |
 
-The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
+The OpenAPI document (`/api-docs` in the web app) covers the accounts and profile endpoints of Sprint 1. For later endpoints, this README and the schemas in `packages/validators` are the contract.
 
 ### Sprint 3 endpoints
 
@@ -136,6 +136,8 @@ The full contract, with every request, response and error, is in the OpenAPI doc
 | `GET`    | `/v1/me/nutrition/daily?date=YYYY-MM-DD` | Signed-in user | `{ date, consumed, incompleteNutrients, targets, entries }`: what the caller consumed that day. `date` is required (the user's local day). `422 VALIDATION_FAILED` for a missing or invalid date. |
 | `PATCH`  | `/v1/me/meal-entries/:id`                | Signed-in user | Changes the caller's entry and returns it. `404` if it does not exist or belongs to someone else, `422 VALIDATION_FAILED` for invalid fields, an unknown food or the wrong unit.                  |
 | `DELETE` | `/v1/me/meal-entries/:id`                | Signed-in user | Deletes the caller's entry (`204`). `404` if it does not exist, was already deleted or belongs to someone else.                                                                                   |
+| `GET`    | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`: the caller's time zone, `UTC` until it is set.                                                                                                                                    |
+| `PATCH`  | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`, an IANA name such as `Europe/Paris`. `422 VALIDATION_FAILED` for an unknown zone or a fixed offset such as `+02:00`.                                                              |
 
 `PATCH /v1/me/meal-entries/:id` accepts any of `foodId`, `quantity` (above 0, up to 10000, 2 decimals), `quantityUnit`, `mealType` and `eatenOn` (not in the future), and refuses every other field. `quantityUnit` must be the food's serving unit, so send it together with `foodId` when the new food uses another unit. Changes show up in the next daily nutrition read; moving an entry to another day changes both days.
 
@@ -146,6 +148,10 @@ The full contract, with every request, response and error, is in the OpenAPI doc
 - `targets` is separate from `consumed`, and `null` until nutrition targets exist.
 
 Each entry is `{ id, food, quantity, quantityUnit, mealType, eatenOn, createdAt, updatedAt }`. See the [nutrition data model](../../docs/NUTRITION-DATA-MODEL.md).
+
+#### Time zone
+
+Set the time zone once, for example after sign-in, from `Intl.DateTimeFormat().resolvedOptions().timeZone`. It decides which day "today" is in the meal history, and on which day a workout was completed. Until it is set, days follow UTC.
 
 ### Sprint 1 flow for the web app
 

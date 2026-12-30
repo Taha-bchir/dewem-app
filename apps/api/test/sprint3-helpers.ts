@@ -3,6 +3,7 @@ import { validationError } from '@dewem/utils';
 import type { Food, MealEntry } from '@dewem/validators';
 import { createMealEntryRoutes } from '../src/routes/meal-entries';
 import { createNutritionRoutes } from '../src/routes/nutrition';
+import { createSettingsRoutes } from '../src/routes/settings';
 import type { MealEntryStore } from '../src/stores/meal-entries';
 import { userA, userB } from './auth-helpers';
 import { createSprint2TestApp } from './sprint2-helpers';
@@ -120,6 +121,14 @@ export function createSprint3TestApp() {
     createNutritionRoutes({
       authorize: base.authorize,
       mealEntries: meals.store,
+    }),
+  );
+  base.app.route(
+    '/v1/me/settings',
+    createSettingsRoutes({
+      authorize: base.authorize,
+      settings: base.settings.store,
+      logger: base.logger,
     }),
   );
   return { ...base, meals };

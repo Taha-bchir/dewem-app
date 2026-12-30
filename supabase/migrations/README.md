@@ -27,6 +27,10 @@ Each migration can have a matching check script in `supabase/tests/`, named `<sa
 
 See [docs/ROUTINES-DATA-MODEL.md](../../docs/ROUTINES-DATA-MODEL.md) for the `public.routines` columns, the exercise item shape, equipment values, the starter seed and example queries.
 
+## User settings
+
+`public.user_settings` holds each account's settings, for now only `time_zone` (an IANA name, `UTC` by default). It decides on which day "today" and a completed workout fall. An account without a row uses the defaults. Users can read, add and change only their own row.
+
 ## Nutrition data model
 
 See [docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) for `public.foods` and `public.meal_entries`: serving units, unknown nutrients, the seeded foods and access rules.
