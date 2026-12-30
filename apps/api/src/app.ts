@@ -12,6 +12,7 @@ import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAdminRoutes } from './routes/admin';
 import { createAuthRoutes } from './routes/auth';
+import { createCalorieTargetRoutes } from './routes/calorie-target';
 import {
   createCoachApplicationAdminRoutes,
   createCoachApplicationRoutes,
@@ -28,6 +29,7 @@ import {
 } from './routes/routines';
 import { createSettingsRoutes } from './routes/settings';
 import { createWorkoutSessionRoutes } from './routes/workout-sessions';
+import { createSupabaseCalorieTargetStore } from './stores/calorie-targets';
 import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
 import { createSupabaseFavoriteStore } from './stores/favorites';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
@@ -69,6 +71,7 @@ const favorites = createSupabaseFavoriteStore(supabase);
 const workoutSessions = createSupabaseWorkoutSessionStore(supabase);
 const mealEntries = createSupabaseMealEntryStore(supabase);
 const settings = createSupabaseUserSettingsStore(supabase);
+const calorieTargets = createSupabaseCalorieTargetStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -147,7 +150,17 @@ app.route(
   createNutritionRoutes({
     authorize,
     mealEntries,
+    readCalorieTarget: calorieTargets.readTarget,
     readSettings: settings.read,
+  }),
+);
+app.route(
+  '/v1/me/calorie-target',
+  createCalorieTargetRoutes({
+    authorize,
+    calorieTargets,
+    readFitnessGoals: fitnessGoals.read,
+    logger,
   }),
 );
 

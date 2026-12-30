@@ -39,6 +39,8 @@ vi.mock('@supabase/server/core', () => ({
   }),
 }));
 
+const { createSupabaseCalorieTargetStore } =
+  await import('../src/stores/calorie-targets');
 const { createSupabaseMealEntryStore } =
   await import('../src/stores/meal-entries');
 const { createSupabaseUserSettingsStore } =
@@ -176,5 +178,92 @@ describe('user settings store', () => {
       { onConflict: 'user_id' },
     ]);
     await expect(update()).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
+  });
+});
+
+describe('calorie target store', () => {
+  const store = createSupabaseCalorieTargetStore(config);
+  const row = {
+    birth_date: '1996-06-15',
+    sex: 'female',
+    height_cm: 165,
+    weight_kg: 60.5,
+    activity_level: null,
+    needs_medical_guidance: false,
+    body_fat_percent: 27.5,
+    pace: 'gentle',
+  };
+
+  it('reads the inputs, all null before the first save', async () => {
+    results = [
+      { data: row, error: null },
+      { data: null, error: null },
+    ];
+    expect(await store.readInputs(scope)).toEqual({
+      birthDate: '1996-06-15',
+      sex: 'female',
+      heightCm: 165,
+      weightKg: 60.5,
+      activityLevel: null,
+      needsMedicalGuidance: false,
+      bodyFatPercent: 27.5,
+      pace: 'gentle',
+    });
+    expect(calls).toContainEqual(['eq', 'user_id', userA.id]);
+    expect(Object.values(await store.readInputs(scope))).toEqual(
+      Array(8).fill(null),
+    );
+  });
+
+  it('sends only the changed inputs, for the caller', async () => {
+    results = [{ data: row, error: null }];
+    await store.saveInputs({
+      ...scope,
+      changes: { weightKg: 60.5, activityLevel: null, pace: 'gentle' },
+    });
+    const sent = calls.find(([method]) => method === 'upsert')!;
+    // As JSON, like on the wire: undefined fields disappear, null ones stay.
+    expect(JSON.parse(JSON.stringify(sent[1]))).toEqual({
+      user_id: userA.id,
+      weight_kg: 60.5,
+      activity_level: null,
+      pace: 'gentle',
+    });
+  });
+
+  it('reads the target the database calculated, or null', async () => {
+    results = [
+      {
+        data: {
+          user_id: userA.id,
+          calories_kcal: 1740,
+          formula: 'katch_mcardle',
+          bmr_kcal: 1320,
+          maintenance_kcal: 2046,
+          goal_adjustment_percent: -15,
+          limited_by: null,
+          raised_to_minimum: false,
+          calculated_at: '2026-12-29T08:00:00+00:00',
+        },
+        error: null,
+      },
+      { data: null, error: null },
+      failure,
+    ];
+    expect(await store.readTarget(scope)).toEqual({
+      caloriesKcal: 1740,
+      formula: 'katch_mcardle',
+      bmrKcal: 1320,
+      maintenanceKcal: 2046,
+      goalAdjustmentPercent: -15,
+      limitedBy: null,
+      raisedToMinimum: false,
+      calculatedAt: '2026-12-29T08:00:00.000Z',
+    });
+    expect(calls).toContainEqual(['rpc', 'get_calorie_target']);
+    expect(await store.readTarget(scope)).toBeNull();
+    await expect(store.readTarget(scope)).rejects.toMatchObject({
+      code: 'INTERNAL_ERROR',
+    });
   });
 });

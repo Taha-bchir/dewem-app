@@ -33,4 +33,4 @@ See [docs/ROUTINES-DATA-MODEL.md](../../docs/ROUTINES-DATA-MODEL.md) for the `pu
 
 ## Nutrition data model
 
-See [docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) for `public.foods` and `public.meal_entries`: serving units, unknown nutrients, the seeded foods and access rules.
+See [docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) for `public.foods`, `public.meal_entries`, `public.calorie_inputs` and `public.calorie_targets`: serving units, unknown nutrients, the calorie target rules, the seeded foods and access rules.

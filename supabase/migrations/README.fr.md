@@ -33,4 +33,4 @@ Voir [../../docs/ROUTINES-DATA-MODEL.fr.md](../../docs/ROUTINES-DATA-MODEL.fr.md
 
 ## Modèle de données de la nutrition
 
-Voir [../../docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) (en anglais) pour `public.foods` et `public.meal_entries`.
+Voir [../../docs/NUTRITION-DATA-MODEL.md](../../docs/NUTRITION-DATA-MODEL.md) (en anglais) pour `public.foods`, `public.meal_entries`, `public.calorie_inputs` et `public.calorie_targets`.

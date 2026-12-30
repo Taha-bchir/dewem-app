@@ -1,9 +1,16 @@
 import { vi } from 'vitest';
 import { validationError } from '@dewem/utils';
-import type { Food, MealEntry } from '@dewem/validators';
+import type {
+  CalorieInputs,
+  CalorieTarget,
+  Food,
+  MealEntry,
+} from '@dewem/validators';
+import { createCalorieTargetRoutes } from '../src/routes/calorie-target';
 import { createMealEntryRoutes } from '../src/routes/meal-entries';
 import { createNutritionRoutes } from '../src/routes/nutrition';
 import { createSettingsRoutes } from '../src/routes/settings';
+import type { CalorieTargetStore } from '../src/stores/calorie-targets';
 import type { MealEntryStore } from '../src/stores/meal-entries';
 import { userA, userB } from './auth-helpers';
 import { createSprint2TestApp } from './sprint2-helpers';
@@ -104,10 +111,41 @@ export function createMemoryMealEntryStore() {
   return { store, rows, add };
 }
 
+export const noInputs: CalorieInputs = {
+  birthDate: null,
+  sex: null,
+  heightCm: null,
+  weightKg: null,
+  activityLevel: null,
+  needsMedicalGuidance: null,
+  bodyFatPercent: null,
+  pace: null,
+};
+
+/**
+ * Body data kept per user, and the targets the database would have calculated. The rules
+ * themselves are checked in supabase/tests.
+ */
+export function createMemoryCalorieTargetStore() {
+  const inputs = new Map<string, CalorieInputs>();
+  const targets = new Map<string, CalorieTarget>();
+  const store: CalorieTargetStore = {
+    readInputs: vi.fn(async ({ userId }) => inputs.get(userId) ?? noInputs),
+    saveInputs: vi.fn(async ({ userId, changes }) => {
+      const saved = { ...(inputs.get(userId) ?? noInputs), ...changes };
+      inputs.set(userId, saved);
+      return saved;
+    }),
+    readTarget: vi.fn(async ({ userId }) => targets.get(userId) ?? null),
+  };
+  return { store, inputs, targets };
+}
+
 /** The Sprint 2 test app plus the Sprint 3 routes, with one entry for each of two users. */
 export function createSprint3TestApp() {
   const base = createSprint2TestApp();
   const meals = createMemoryMealEntryStore();
+  const calories = createMemoryCalorieTargetStore();
   meals.add(userA.id, mealEntry());
   meals.add(
     userB.id,
@@ -132,6 +170,7 @@ export function createSprint3TestApp() {
     createNutritionRoutes({
       authorize: base.authorize,
       mealEntries: meals.store,
+      readCalorieTarget: calories.store.readTarget,
       readSettings: base.settings.store.read,
     }),
   );
@@ -143,5 +182,14 @@ export function createSprint3TestApp() {
       logger: base.logger,
     }),
   );
-  return { ...base, meals };
+  base.app.route(
+    '/v1/me/calorie-target',
+    createCalorieTargetRoutes({
+      authorize: base.authorize,
+      calorieTargets: calories.store,
+      readFitnessGoals: base.goals.store.read,
+      logger: base.logger,
+    }),
+  );
+  return { ...base, meals, calories };
 }
