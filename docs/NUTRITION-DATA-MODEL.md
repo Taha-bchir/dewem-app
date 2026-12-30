@@ -69,7 +69,7 @@ Triggers recalculate the target in the same transaction that changes an input or
 
 ### Calorie target rules
 
-> **Status: proposed, not approved.** The task asks for "product-approved calculation rules", and no approved rules were found in the repository or on the task board. The product owner must approve or correct them before launch, ideally together with a dietitian.
+> **Status: approved on 2026-12-30.** A review by a dietitian before launch is still a good idea, above all for the team choices listed below.
 
 **Who gets no target.** Anyone under 18 (PB-017), and anyone who answers yes to the medical question. They should be referred to a doctor or dietitian. There is also no target until every needed input is known.
 
@@ -129,11 +129,11 @@ A target is an estimate: two people with the same data can still differ. The app
 
 #### Still to decide
 
-- **Approval** of the rules above, and of the wording of the medical question.
+- **Medical question.** The exact wording the app shows, which must cover everything `needs_medical_guidance` stands for.
 - **Consent.** The inputs are health data. The backlog asks for explicit consent for a health profile (PB-025), but there is no place to record it yet, for this feature or any other.
 - **Seniors.** The limit on weight loss starts at 65, like in the guideline, while the backlog's Seniors band starts at 60.
 
-All of these numbers are in one database function, `calculate_calorie_target()`. To change one after the migration is applied, replace the function in a new migration, then run `refresh_calorie_target()` for every user in `calorie_inputs`.
+All of these numbers are in one database function, `calculate_calorie_target()`. To change one, replace the function in a new migration, then run `refresh_calorie_target()` for every user in `calorie_inputs`.
 
 ## Seeded foods
 
