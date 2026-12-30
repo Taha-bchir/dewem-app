@@ -11,3 +11,5 @@ export * from './favorites';
 export * from './workout-sessions';
 export * from './foods';
 export * from './meal-entries';
+export * from './settings';
+export * from './calorie-targets';

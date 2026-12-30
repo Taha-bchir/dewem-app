@@ -127,7 +127,7 @@ Every path under `/v1/admin` first passes the shared `authorize('admin')` guard,
 | `equipment`                  | The equipment the member has, comma-separated (`equipment=mat,bench`) or repeated. A routine matches when it lists equipment and needs nothing outside this set; `none` routines always match. Values: `none`, `dumbbells`, `kettlebell`, `resistance_band`, `barbell`, `pull_up_bar`, `bench`, `mat`. Routines with no equipment listed never match an equipment filter. |
 | `limit`, `offset`            | Paging: `limit` 1 to 50 (default 20), `offset` from 0 (default 0). `page.total` counts all matches.                                                                                                                                                                                                                                                                       |
 
-The full contract, with every request, response and error, is in the OpenAPI document (`/api-docs` in the web app).
+The OpenAPI document (`/api-docs` in the web app) covers the accounts and profile endpoints of Sprint 1. For later endpoints, this README and the schemas in `packages/validators` are the contract.
 
 ### Sprint 3 endpoints
 
@@ -136,6 +136,12 @@ The full contract, with every request, response and error, is in the OpenAPI doc
 | `GET`    | `/v1/me/nutrition/daily?date=YYYY-MM-DD` | Signed-in user | `{ date, consumed, incompleteNutrients, targets, entries }`: what the caller consumed that day. `date` is required (the user's local day). `422 VALIDATION_FAILED` for a missing or invalid date. |
 | `PATCH`  | `/v1/me/meal-entries/:id`                | Signed-in user | Changes the caller's entry and returns it. `404` if it does not exist or belongs to someone else, `422 VALIDATION_FAILED` for invalid fields, an unknown food or the wrong unit.                  |
 | `DELETE` | `/v1/me/meal-entries/:id`                | Signed-in user | Deletes the caller's entry (`204`). `404` if it does not exist, was already deleted or belongs to someone else.                                                                                   |
+| `GET`    | `/v1/me/nutrition/history?period=&date=` | Signed-in user | The caller's meals for a day, week or month, with totals per day and for the period. See [Meal history](#meal-history).                                                                           |
+| `GET`    | `/v1/me/workout-history`                 | Signed-in user | The caller's completed workouts in full, latest first. See [Workout history](#workout-history).                                                                                                   |
+| `GET`    | `/v1/me/calorie-target`                  | Signed-in user | `{ status, notAvailableReason, target, missingInputs, inputs }`: the caller's daily calorie target, or why there is none. See [Calorie target](#calorie-target).                                  |
+| `PATCH`  | `/v1/me/calorie-target/inputs`           | Signed-in user | Changes any of the caller's inputs (`null` clears one) and answers the same as the `GET`. `422 VALIDATION_FAILED` for invalid or unknown fields.                                                  |
+| `GET`    | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`: the caller's time zone, `UTC` until it is set.                                                                                                                                    |
+| `PATCH`  | `/v1/me/settings`                        | Signed-in user | `{ timeZone }`, an IANA name such as `Europe/Paris`. `422 VALIDATION_FAILED` for an unknown zone or a fixed offset such as `+02:00`.                                                              |
 
 `PATCH /v1/me/meal-entries/:id` accepts any of `foodId`, `quantity` (above 0, up to 10000, 2 decimals), `quantityUnit`, `mealType` and `eatenOn` (not in the future), and refuses every other field. `quantityUnit` must be the food's serving unit, so send it together with `foodId` when the new food uses another unit. Changes show up in the next daily nutrition read; moving an entry to another day changes both days.
 
@@ -143,9 +149,60 @@ The full contract, with every request, response and error, is in the OpenAPI doc
 
 - A day with no entries is all `0`.
 - A nutrient that some foods do not state is listed in `incompleteNutrients`; its total only covers the known values. If no entry states it, the total is `null`.
-- `targets` is separate from `consumed`, and `null` until nutrition targets exist.
+- `targets` is separate from `consumed`: `{ caloriesKcal, proteinG, carbsG, fatG }` with the caller's current [calorie target](#calorie-target) and `null` for the macros, or `null` when there is no target.
 
 Each entry is `{ id, food, quantity, quantityUnit, mealType, eatenOn, createdAt, updatedAt }`. See the [nutrition data model](../../docs/NUTRITION-DATA-MODEL.md).
+
+#### Time zone
+
+Set the time zone once, for example after sign-in, from `Intl.DateTimeFormat().resolvedOptions().timeZone`. It decides which day "today" is in the meal history, and on which day a workout was completed. Until it is set, days follow UTC.
+
+#### Meal history
+
+- `period` is `day` (default), `week` (Monday to Sunday) or `month` (calendar month). `date` is any day in the period; without it, today in the user's time zone. A future date answers `422`.
+- The answer is `{ period, from, to, timeZone, today, consumed, incompleteNutrients, days }`. `days` has one item for **every** day of the period, oldest first, also for days without entries: `{ date, consumed, incompleteNutrients, entries }`. Within a day, the entry added first comes first.
+- `consumed` and `incompleteNutrients` work as in the daily nutrition, per day and for the whole period.
+- Entries are stored under the user's local day, so changing the time zone never moves an old entry to another day.
+
+#### Workout history
+
+- The answer is `{ workouts, timeZone, page }`. Each workout is `{ id, routineId, routineTitle, startedAt, completedAt, completedOn, updatedAt, exercises }`, with the exercises as in `GET /v1/workout-sessions/:id`.
+- Only completed sessions, ordered by completion date, latest first. Sessions in progress and abandoned ones are never included.
+- Optional `from` and `to` (`YYYY-MM-DD`, both included) are days in the user's time zone, like `completedOn`. `limit` (1 to 50, default 20) and `offset` page.
+
+#### Calorie target
+
+The target is calculated for the individual person. `status` says what to show:
+
+- `ready`: `target` is set.
+- `missing_inputs`: ask for the fields in `missingInputs`.
+- `not_available`: this person gets no target, and must not be asked for more data. `notAvailableReason` is `under_18` or `needs_medical_guidance`; refer the second group to a doctor or dietitian.
+
+`inputs` always has the current values. The goals are saved with `PUT /v1/me/fitness-goals`, everything else with `PATCH /v1/me/calorie-target/inputs`:
+
+| Input                  | Required | Value                                                                                                                                                                                                                                                            |
+| ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `goals`                | Yes      | The user's fitness goals.                                                                                                                                                                                                                                        |
+| `birthDate`            | Yes      | `YYYY-MM-DD`.                                                                                                                                                                                                                                                    |
+| `sex`                  | Yes      | `female` or `male`. Explain that the formula only has these two.                                                                                                                                                                                                 |
+| `heightCm`, `weightKg` | Yes      | 100 to 250 and 30 to 300, with 1 decimal at most.                                                                                                                                                                                                                |
+| `activityLevel`        | Yes      | `sedentary` (mostly sitting, little exercise), `light` (light exercise 1 to 3 days a week), `moderate` (3 to 5 days), `active` (hard exercise 6 to 7 days) or `very_active` (hard daily exercise and physical work).                                             |
+| `needsMedicalGuidance` | Yes      | `true` or `false`. Ask it as one question: "Are you pregnant or breastfeeding, do you have or have you had an eating disorder, or do you have a condition or take medicine that affects your diet?" Only the yes or no is stored, so do not ask which one it is. |
+| `bodyFatPercent`       | No       | 5 to 60, with 1 decimal at most. Fits the target to people with more or less muscle than average. Suggest it only to users who had it measured: home scales can be well off.                                                                                     |
+| `pace`                 | No       | `gentle`, `standard` (used when it is `null`) or `fast`: how quickly to lose weight or build muscle.                                                                                                                                                             |
+
+`target` is `{ caloriesKcal, formula, bmrKcal, maintenanceKcal, goalAdjustmentPercent, limitedBy, raisedToMinimum, calculatedAt }`, so the app can explain how the number came about. `limitedBy` says why the target follows the goal less than the user asked for:
+
+| `limitedBy`      | What to tell the user                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `underweight`    | Your weight is already low for your height, so this target keeps your weight. If you want to lose more, please talk to a doctor first. |
+| `healthy_weight` | Your weight is already in the healthy range, so this target uses the gentle pace.                                                      |
+| `older_adult`    | From 65 on, losing weight is best planned with a doctor or dietitian. This target keeps your weight.                                   |
+| `high_weight`    | You can build muscle without eating more, so this target keeps your weight.                                                            |
+
+`raisedToMinimum` means the calculation gave less than the safe minimum, so the target is that minimum. Always show that a target is an estimate and not medical advice.
+
+The saved target follows every change to the goals or the inputs by itself. The inputs are personal health data: `null` erases one, and sending `null` for all of them erases everything together with the target. Deleting the account does the same. The rules and their sources are in the [nutrition data model](../../docs/NUTRITION-DATA-MODEL.md#calorie-target-rules).
 
 ### Sprint 1 flow for the web app
 

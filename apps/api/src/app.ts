@@ -12,6 +12,7 @@ import { createAuthorize } from './middleware/authorize';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { createAdminRoutes } from './routes/admin';
 import { createAuthRoutes } from './routes/auth';
+import { createCalorieTargetRoutes } from './routes/calorie-target';
 import {
   createCoachApplicationAdminRoutes,
   createCoachApplicationRoutes,
@@ -26,12 +27,15 @@ import {
   createRoutineAdminRoutes,
   createRoutineLibraryRoutes,
 } from './routes/routines';
+import { createSettingsRoutes } from './routes/settings';
 import { createWorkoutSessionRoutes } from './routes/workout-sessions';
+import { createSupabaseCalorieTargetStore } from './stores/calorie-targets';
 import { createSupabaseCoachApplicationStore } from './stores/coach-applications';
 import { createSupabaseFavoriteStore } from './stores/favorites';
 import { createSupabaseFitnessGoalStore } from './stores/fitness-goals';
 import { createSupabaseMealEntryStore } from './stores/meal-entries';
 import { createSupabaseRoutineStore } from './stores/routines';
+import { createSupabaseUserSettingsStore } from './stores/user-settings';
 import { createSupabaseWorkoutSessionStore } from './stores/workout-sessions';
 
 export const app = new Hono();
@@ -66,6 +70,8 @@ const routines = createSupabaseRoutineStore(supabase);
 const favorites = createSupabaseFavoriteStore(supabase);
 const workoutSessions = createSupabaseWorkoutSessionStore(supabase);
 const mealEntries = createSupabaseMealEntryStore(supabase);
+const settings = createSupabaseUserSettingsStore(supabase);
+const calorieTargets = createSupabaseCalorieTargetStore(supabase);
 
 /**
  * Guard for protected endpoints: `authorize()` for any active signed-in user,
@@ -96,6 +102,10 @@ app.route(
   '/v1/me/fitness-goals',
   createFitnessGoalRoutes({ authorize, goals: fitnessGoals, logger }),
 );
+app.route(
+  '/v1/me/settings',
+  createSettingsRoutes({ authorize, settings, logger }),
+);
 
 app.route(
   '/v1/me/coach-application',
@@ -119,10 +129,16 @@ app.route(
 );
 // Favorites span /v1/routines/:id/favorite and /v1/me/favorite-routines.
 app.route('/v1', createFavoriteRoutes({ authorize, favorites, logger }));
-// Workout sessions span /v1/workout-sessions and /v1/me/workout-sessions.
+// Workout sessions span /v1/workout-sessions, /v1/me/workout-sessions and
+// /v1/me/workout-history.
 app.route(
   '/v1',
-  createWorkoutSessionRoutes({ authorize, workoutSessions, logger }),
+  createWorkoutSessionRoutes({
+    authorize,
+    workoutSessions,
+    readSettings: settings.read,
+    logger,
+  }),
 );
 
 app.route(
@@ -131,7 +147,21 @@ app.route(
 );
 app.route(
   '/v1/me/nutrition',
-  createNutritionRoutes({ authorize, mealEntries }),
+  createNutritionRoutes({
+    authorize,
+    mealEntries,
+    readCalorieTarget: calorieTargets.readTarget,
+    readSettings: settings.read,
+  }),
+);
+app.route(
+  '/v1/me/calorie-target',
+  createCalorieTargetRoutes({
+    authorize,
+    calorieTargets,
+    readFitnessGoals: fitnessGoals.read,
+    logger,
+  }),
 );
 
 // The admin dashboard's API: every path under /v1/admin requires an active admin account.

@@ -465,6 +465,129 @@ export type Database = {
           },
         ];
       };
+      user_settings: {
+        Row: {
+          user_id: string;
+          time_zone: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          time_zone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          time_zone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_settings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      calorie_inputs: {
+        Row: {
+          user_id: string;
+          birth_date: string | null;
+          sex: Database['public']['Enums']['calculation_sex'] | null;
+          height_cm: number | null;
+          weight_kg: number | null;
+          activity_level: Database['public']['Enums']['activity_level'] | null;
+          needs_medical_guidance: boolean | null;
+          body_fat_percent: number | null;
+          pace: Database['public']['Enums']['goal_pace'] | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          birth_date?: string | null;
+          sex?: Database['public']['Enums']['calculation_sex'] | null;
+          height_cm?: number | null;
+          weight_kg?: number | null;
+          activity_level?: Database['public']['Enums']['activity_level'] | null;
+          needs_medical_guidance?: boolean | null;
+          body_fat_percent?: number | null;
+          pace?: Database['public']['Enums']['goal_pace'] | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          birth_date?: string | null;
+          sex?: Database['public']['Enums']['calculation_sex'] | null;
+          height_cm?: number | null;
+          weight_kg?: number | null;
+          activity_level?: Database['public']['Enums']['activity_level'] | null;
+          needs_medical_guidance?: boolean | null;
+          body_fat_percent?: number | null;
+          pace?: Database['public']['Enums']['goal_pace'] | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calorie_inputs_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      calorie_targets: {
+        Row: {
+          user_id: string;
+          calories_kcal: number;
+          formula: Database['public']['Enums']['calorie_formula'];
+          bmr_kcal: number;
+          maintenance_kcal: number;
+          goal_adjustment_percent: number;
+          limited_by: Database['public']['Enums']['calorie_limit'] | null;
+          raised_to_minimum: boolean;
+          calculated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          calories_kcal: number;
+          formula: Database['public']['Enums']['calorie_formula'];
+          bmr_kcal: number;
+          maintenance_kcal: number;
+          goal_adjustment_percent: number;
+          limited_by?: Database['public']['Enums']['calorie_limit'] | null;
+          raised_to_minimum: boolean;
+          calculated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          calories_kcal?: number;
+          formula?: Database['public']['Enums']['calorie_formula'];
+          bmr_kcal?: number;
+          maintenance_kcal?: number;
+          goal_adjustment_percent?: number;
+          limited_by?: Database['public']['Enums']['calorie_limit'] | null;
+          raised_to_minimum?: boolean;
+          calculated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calorie_targets_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       routine_events: {
         Row: {
           id: number;
@@ -542,6 +665,10 @@ export type Database = {
         Args: { target_session_id: string };
         Returns: Database['public']['Tables']['workout_sessions']['Row'];
       };
+      get_calorie_target: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database['public']['Tables']['calorie_targets']['Row'][];
+      };
     };
     Enums: {
       app_role: 'member' | 'coach' | 'admin';
@@ -560,6 +687,13 @@ export type Database = {
       workout_session_status: 'in_progress' | 'completed' | 'abandoned';
       food_unit: 'g' | 'ml' | 'piece';
       meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+      calculation_sex: 'female' | 'male';
+      goal_pace: 'gentle' | 'standard' | 'fast';
+      calorie_formula: 'mifflin_st_jeor' | 'katch_mcardle';
+      calorie_limit:
+        'underweight' | 'healthy_weight' | 'older_adult' | 'high_weight';
+      activity_level:
+        'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
       routine_equipment:
         | 'none'
         | 'dumbbells'

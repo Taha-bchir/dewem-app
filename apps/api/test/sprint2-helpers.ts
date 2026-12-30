@@ -9,6 +9,7 @@ import type {
   FitnessGoal,
   Profile,
   Routine,
+  UserSettings,
   WorkoutSession,
 } from '@dewem/validators';
 import { createAuthorize } from '../src/middleware/authorize';
@@ -30,6 +31,7 @@ import type { CoachApplicationStore } from '../src/stores/coach-applications';
 import type { FavoriteStore } from '../src/stores/favorites';
 import type { FitnessGoalStore } from '../src/stores/fitness-goals';
 import type { RoutineStore } from '../src/stores/routines';
+import type { UserSettingsStore } from '../src/stores/user-settings';
 import {
   WORKOUT_SESSION_MESSAGES,
   type WorkoutSessionStore,
@@ -82,6 +84,21 @@ export function createMemoryGoalStore() {
     }),
   };
   return { store, goals };
+}
+
+/** Settings kept per user. Everyone starts in UTC. */
+export function createMemorySettingsStore() {
+  const settings = new Map<string, UserSettings>();
+  const store: UserSettingsStore = {
+    read: vi.fn(
+      async ({ userId }) => settings.get(userId) ?? { timeZone: 'UTC' },
+    ),
+    update: vi.fn(async ({ userId, changes }) => {
+      settings.set(userId, changes);
+      return changes;
+    }),
+  };
+  return { store, settings };
 }
 
 /**
@@ -470,6 +487,28 @@ export function createMemoryWorkoutSessionStore(
           }),
       };
     }),
+    listCompleted: vi.fn(async ({ userId, from, before, page }) => {
+      const matching = [...rows.values()]
+        .filter((row) => row.userId === userId)
+        .map((row) => ({
+          ...row,
+          at: new Date(row.session.completedAt ?? NaN).getTime(),
+        }))
+        .filter(({ session, at }) => {
+          if (session.status !== 'completed') return false;
+          return (
+            at >= (from?.getTime() ?? -Infinity) &&
+            at < (before?.getTime() ?? Infinity)
+          );
+        })
+        .sort((a, b) => b.at - a.at || b.seq - a.seq);
+      return {
+        total: matching.length,
+        sessions: matching
+          .slice(page.offset, page.offset + page.limit)
+          .map(({ session }) => copy(session)),
+      };
+    }),
   };
   return { store, rows };
 }
@@ -506,6 +545,7 @@ export function createSprint2TestApp() {
   });
 
   const goals = createMemoryGoalStore();
+  const settings = createMemorySettingsStore();
   const coaches = createMemoryCoachStore(profiles);
   const routines = createMemoryRoutineStore();
   const favorites = createMemoryFavoriteStore(routines.rows);
@@ -548,6 +588,7 @@ export function createSprint2TestApp() {
     createWorkoutSessionRoutes({
       authorize,
       workoutSessions: workoutSessions.store,
+      readSettings: settings.store.read,
       logger,
     }),
   );
@@ -574,6 +615,7 @@ export function createSprint2TestApp() {
     readProfile,
     logger,
     goals,
+    settings,
     coaches,
     routines,
     favorites,
